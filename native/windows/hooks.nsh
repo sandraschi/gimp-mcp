@@ -2,7 +2,7 @@
 ; Vendored copy - refresh from canonical when rebuilding the installer.
 !define MCP_REG_NAME "gimp-mcp"
 !define MCP_REG_EXE  "gimp-mcp-backend.exe"
-!include "mcp-clients.nsh"
+!include "${__FILEDIR__}\mcp-clients.nsh"
 
 !macro KillFleetProcesses
   DetailPrint "Stopping gimp-mcp processes..."
