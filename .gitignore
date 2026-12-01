@@ -44,6 +44,14 @@ htmlcov/
 .env
 .env.local
 
+<<<<<<< HEAD
+=======
+# Accidental / local-only artifacts
+*.bak
+start.bat
+AGENTS.md
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
 # GIMP specific
 *.xcf
 *.xcf.bak
@@ -52,3 +60,12 @@ htmlcov/
 # OS specific
 .DS_Store
 Thumbs.db
+<<<<<<< HEAD
+=======
+
+# Private documentation (internal dev notes, not for public)
+docs-private/
+# Rust / Zed IDE — rust-analyzer may create target/ at repo root
+target/
+_dashboard/
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)

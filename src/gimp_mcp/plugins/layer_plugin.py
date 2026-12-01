@@ -3,6 +3,7 @@ Layer Management Plugin for GIMP MCP
 
 Provides tools for creating, managing, and manipulating layers in GIMP.
 """
+<<<<<<< HEAD
 from typing import Dict, Any, List, Optional, Union
 import logging
 
@@ -25,11 +26,36 @@ class LayerPlugin(GimpToolPlugin):
     def register_tools(self, app) -> None:
         """Register all layer tools with the FastMCP app."""
         
+=======
+
+import logging
+from typing import Any
+
+from ..cli_wrapper import GimpCliWrapper
+from ..config import GimpConfig
+from .base_plugin import GimpToolPlugin
+
+
+class LayerPlugin(GimpToolPlugin):
+    """Layer management tools for GIMP."""
+
+    PLUGIN_NAME = "layer_tools"
+    PLUGIN_DESCRIPTION = "Comprehensive layer management tools for GIMP"
+
+    def __init__(self, cli_wrapper: GimpCliWrapper, config: GimpConfig):
+        super().__init__(cli_wrapper, config)
+        self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
+
+    def register_tools(self, app) -> None:
+        """Register all layer tools with the FastMCP app."""
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool()
         async def create_layer(
             image_path: str,
             layer_name: str,
             layer_type: str = "raster",
+<<<<<<< HEAD
             width: Optional[int] = None,
             height: Optional[int] = None,
             opacity: float = 1.0,
@@ -40,6 +66,18 @@ class LayerPlugin(GimpToolPlugin):
             """
             Create a new layer in the specified image.
             
+=======
+            width: int | None = None,
+            height: int | None = None,
+            opacity: float = 1.0,
+            mode: str = "normal",
+            fill_type: str = "transparent",
+            fill_color: str = "#000000",
+        ) -> dict[str, Any]:
+            """
+            Create a new layer in the specified image.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_name: Name for the new layer
@@ -50,7 +88,11 @@ class LayerPlugin(GimpToolPlugin):
                 mode: Layer blend mode (normal, multiply, screen, etc.)
                 fill_type: Initial fill type (transparent, foreground, background, color)
                 fill_color: Fill color as hex string (used if fill_type is 'color')
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary with layer creation status and details
             """
@@ -58,6 +100,7 @@ class LayerPlugin(GimpToolPlugin):
                 # Input validation
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 valid_types = ["raster", "text", "group", "adjustment"]
                 if layer_type not in valid_types:
@@ -68,15 +111,32 @@ class LayerPlugin(GimpToolPlugin):
                 if not (0.0 <= opacity <= 1.0):
                     return self.create_error_response("Opacity must be between 0.0 and 1.0")
                 
+=======
+
+                valid_types = ["raster", "text", "group", "adjustment"]
+                if layer_type not in valid_types:
+                    return self.create_error_response(f"Invalid layer type. Must be one of: {', '.join(valid_types)}")
+
+                if not (0.0 <= opacity <= 1.0):
+                    return self.create_error_response("Opacity must be between 0.0 and 1.0")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 valid_fill_types = ["transparent", "foreground", "background", "color"]
                 if fill_type not in valid_fill_types:
                     return self.create_error_response(
                         f"Invalid fill type. Must be one of: {', '.join(valid_fill_types)}"
                     )
+<<<<<<< HEAD
                 
                 if fill_type == "color" and not self.validate_color(fill_color):
                     return self.create_error_response("Invalid fill color format")
                 
+=======
+
+                if fill_type == "color" and not self.validate_color(fill_color):
+                    return self.create_error_response("Invalid fill color format")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = f"""
                 (let* (
@@ -87,7 +147,10 @@ class LayerPlugin(GimpToolPlugin):
                     (new-layer (car (gimp-layer-new image width height RGBA-IMAGE "{layer_name}" {opacity} {mode})))
                 )
                     (gimp-image-insert-layer image new-layer 0 -1)
+<<<<<<< HEAD
                     {fill_command}
+=======
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image new-layer "{image_path}" "{image_path}")
                     (gimp-image-delete image)
@@ -97,7 +160,11 @@ class LayerPlugin(GimpToolPlugin):
                     )
                 ))
                 """
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Handle different fill types
                 if fill_type == "transparent":
                     fill_command = "(gimp-drawable-fill new-layer TRANSPARENT-FILL)"
@@ -107,11 +174,16 @@ class LayerPlugin(GimpToolPlugin):
                     fill_command = "(gimp-drawable-fill new-layer BACKGROUND-FILL)"
                 else:  # color
                     # Convert hex to RGB
+<<<<<<< HEAD
                     r, g, b = tuple(int(fill_color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
+=======
+                    r, g, b = tuple(int(fill_color.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     fill_command = f"""
                     (gimp-context-set-foreground (list {r} {g} {b}))
                     (gimp-drawable-fill new-layer FOREGROUND-FILL)
                     """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -159,12 +231,60 @@ class LayerPlugin(GimpToolPlugin):
             """
             Merge multiple layers into a single layer.
             
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        layer_name=layer_name,
+                        width=width or -1,
+                        height=height or -1,
+                        opacity=opacity,
+                        mode=mode.upper().replace("-", "_"),
+                        fill_command=fill_command,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to create layer: {result}")
+
+                # Extract layer info from result
+                result_parts = result.strip().split("\n")
+                if len(result_parts) >= 2:
+                    layer_name = result_parts[0].strip('() "')
+                    layer_index = int(result_parts[1].strip("() "))
+
+                    return self.create_success_response(
+                        data={"layer_name": layer_name, "layer_index": layer_index, "image_path": image_path},
+                        message=f"Successfully created layer '{layer_name}'",
+                    )
+
+                return self.create_error_response("Unexpected response from GIMP")
+
+            except Exception as e:
+                self.logger.error(f"Error creating layer: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to create layer: {e!s}")
+
+        @app.tool()
+        async def merge_layers(
+            image_path: str, layer_indices: list[int], merge_type: str = "flatten", new_name: str | None = None
+        ) -> dict[str, Any]:
+            """
+            Merge multiple layers into a single layer.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: List of layer indices to merge
                 merge_type: Type of merge ('flatten', 'visible', 'linked', 'layer_group')
                 new_name: Optional name for the merged layer
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary with merge status and details
             """
@@ -172,16 +292,27 @@ class LayerPlugin(GimpToolPlugin):
                 # Input validation
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices:
                     return self.create_error_response("No layer indices provided")
                 
+=======
+
+                if not layer_indices:
+                    return self.create_error_response("No layer indices provided")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 valid_merge_types = ["flatten", "visible", "linked", "layer_group"]
                 if merge_type not in valid_merge_types:
                     return self.create_error_response(
                         f"Invalid merge type. Must be one of: {', '.join(valid_merge_types)}"
                     )
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -194,11 +325,19 @@ class LayerPlugin(GimpToolPlugin):
                 )
                     ; Set active layers
                     {set_active_layers}
+<<<<<<< HEAD
                     
                     ; Perform the merge
                     (set! merged-layer 
                         (cond
                             ((string=? "{merge_type}" "flatten") 
+=======
+
+                    ; Perform the merge
+                    (set! merged-layer
+                        (cond
+                            ((string=? "{merge_type}" "flatten")
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                              (car (gimp-image-flatten image)))
                             ((string=? "{merge_type}" "visible")
                              (car (gimp-image-merge-visible-layers image CLIP-TO-IMAGE)))
@@ -209,34 +348,58 @@ class LayerPlugin(GimpToolPlugin):
                             (else (aref layer-array (car layers-to-merge)))
                         )
                     )
+<<<<<<< HEAD
                     
                     ; Rename if specified
                     {rename_command}
                     
+=======
+
+                    ; Rename if specified
+                    {rename_command}
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image merged-layer "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
                     (list 
+=======
+
+                    (list
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                         (car (gimp-item-get-name merged-layer))
                         (number->string (car (gimp-image-get-layer-position image merged-layer)))
                     )
                 ))
                 """
+<<<<<<< HEAD
                 
                 # Prepare layer indices for Scheme list
                 indices_str = " ".join(str(i) for i in layer_indices)
                 
+=======
+
+                # Prepare layer indices for Scheme list
+                indices_str = " ".join(str(i) for i in layer_indices)
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Set active layers
                 set_active_layers = ""
                 for idx in layer_indices:
                     set_active_layers += f"(gimp-image-set-active-layer image (aref layer-array {idx}))\n"
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Handle renaming if specified
                 if new_name:
                     rename_command = f'(gimp-item-set-name merged-layer "{new_name}")'
                 else:
+<<<<<<< HEAD
                     rename_command = '; No rename needed'
                 
                 # Execute the script
@@ -258,10 +421,36 @@ class LayerPlugin(GimpToolPlugin):
                     layer_name = result_parts[0].strip('() \"')
                     layer_index = int(result_parts[1].strip('() '))
                     
+=======
+                    rename_command = "; No rename needed"
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        layer_indices_list=indices_str,
+                        merge_type=merge_type,
+                        set_active_layers=set_active_layers,
+                        rename_command=rename_command,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to merge layers: {result}")
+
+                # Extract layer info from result
+                result_parts = result.strip().split("\n")
+                if len(result_parts) >= 2:
+                    layer_name = result_parts[0].strip('() "')
+                    layer_index = int(result_parts[1].strip("() "))
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     return self.create_success_response(
                         data={
                             "merged_layer_name": layer_name,
                             "merged_layer_index": layer_index,
+<<<<<<< HEAD
                             "image_path": image_path
                         },
                         message=f"Successfully merged layers into '{layer_name}'"
@@ -273,6 +462,19 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error merging layers: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to merge layers: {str(e)}")
         
+=======
+                            "image_path": image_path,
+                        },
+                        message=f"Successfully merged layers into '{layer_name}'",
+                    )
+
+                return self.create_error_response("Unexpected response from GIMP")
+
+            except Exception as e:
+                self.logger.error(f"Error merging layers: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to merge layers: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="reorder_layers",
             description="Change the stacking order of layers in the image.",
@@ -281,14 +483,23 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_order": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "New order of layer indices (0-based, from bottom to top)",
+<<<<<<< HEAD
                     "required": True
                 }
+=======
+                    "required": True,
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -296,13 +507,20 @@ class LayerPlugin(GimpToolPlugin):
                     "success": {"type": "boolean"},
                     "reordered": {"type": "boolean"},
                     "image_path": {"type": "string"},
+<<<<<<< HEAD
                     "new_order": {"type": "array", "items": {"type": "integer"}}
                 },
                 "description": "Result of the reorder operation"
+=======
+                    "new_order": {"type": "array", "items": {"type": "integer"}},
+                },
+                "description": "Result of the reorder operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
                     "description": "Reverse layer order",
+<<<<<<< HEAD
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_order": [3, 2, 1, 0]
@@ -325,13 +543,35 @@ class LayerPlugin(GimpToolPlugin):
                 image_path: Path to the GIMP image file
                 layer_order: New order of layer indices (0-based, from bottom to top)
                 
+=======
+                    "parameters": {"image_path": "/path/to/image.xcf", "layer_order": [3, 2, 1, 0]},
+                }
+            ],
+        )
+        async def reorder_layers(image_path: str, layer_order: list[int]) -> dict[str, Any]:
+            """
+            Change the stacking order of layers in the image.
+
+            This tool allows reordering layers by specifying their new indices.
+            The layer_order list should contain all layer indices in their desired
+            new order (from bottom to top).
+
+            Args:
+                image_path: Path to the GIMP image file
+                layer_order: New order of layer indices (0-based, from bottom to top)
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - reordered: True if layers were actually reordered
                 - image_path: Path to the modified image
                 - new_order: The actual new order of layer indices
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the reorder operation fails
@@ -339,10 +579,17 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_order:
                     return self.create_error_response("No layer order specified")
                 
+=======
+
+                if not layer_order:
+                    return self.create_error_response("No layer order specified")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -355,7 +602,11 @@ class LayerPlugin(GimpToolPlugin):
                     ; Validate layer order
                     (when (and (= (length '{layer_order}) num-layers)
                                (apply distinct? (cons = (sort {layer_order} <))))
+<<<<<<< HEAD
                         
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                         ; Reorder layers
                         (let loop ((i 0))
                             (when (< i num-layers)
@@ -370,7 +621,11 @@ class LayerPlugin(GimpToolPlugin):
                             )
                         )
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
                     (list
@@ -379,6 +634,7 @@ class LayerPlugin(GimpToolPlugin):
                     )
                 ))
                 """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -408,6 +664,35 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error reordering layers: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to reorder layers: {str(e)}")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        layer_order=layer_order,
+                        layer_order_str=" ".join(map(str, layer_order)),
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to reorder layers: {result}")
+
+                result_parts = result.strip().split("\n")
+                reordered = result_parts[0].strip('()\\"') == "TRUE"
+                new_order = list(map(int, result_parts[1].strip("() ").split()))
+
+                return self.create_success_response(
+                    data={"reordered": reordered, "image_path": image_path, "new_order": new_order},
+                    message="Layers reordered successfully" if reordered else "No reordering needed",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error reordering layers: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to reorder layers: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="set_layer_visibility",
             description="Show or hide specific layers in the image.",
@@ -416,25 +701,42 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "Indices of layers to modify",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "visible": {
                     "type": "boolean",
                     "description": "Whether to show (True) or hide (False) the layers",
+<<<<<<< HEAD
                     "default": True
+=======
+                    "default": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "affect_others": {
                     "type": "string",
                     "enum": ["none", "show", "hide", "invert"],
                     "description": "What to do with layers not in layer_indices",
+<<<<<<< HEAD
                     "default": "none"
                 }
+=======
+                    "default": "none",
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -442,9 +744,15 @@ class LayerPlugin(GimpToolPlugin):
                     "success": {"type": "boolean"},
                     "layers_modified": {"type": "integer"},
                     "image_path": {"type": "string"},
+<<<<<<< HEAD
                     "visibility": {"type": "object", "additionalProperties": {"type": "boolean"}}
                 },
                 "description": "Result of the visibility change operation"
+=======
+                    "visibility": {"type": "object", "additionalProperties": {"type": "boolean"}},
+                },
+                "description": "Result of the visibility change operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
@@ -453,6 +761,7 @@ class LayerPlugin(GimpToolPlugin):
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0, 2],
                         "visible": True,
+<<<<<<< HEAD
                         "affect_others": "hide"
                     }
                 }
@@ -470,6 +779,22 @@ class LayerPlugin(GimpToolPlugin):
             This tool allows controlling the visibility of multiple layers at once.
             You can also specify what to do with layers not in the provided indices.
             
+=======
+                        "affect_others": "hide",
+                    },
+                }
+            ],
+        )
+        async def set_layer_visibility(
+            image_path: str, layer_indices: list[int], visible: bool = True, affect_others: str = "none"
+        ) -> dict[str, Any]:
+            """
+            Show or hide specific layers in the image.
+
+            This tool allows controlling the visibility of multiple layers at once.
+            You can also specify what to do with layers not in the provided indices.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: Indices of layers to modify (0-based)
@@ -479,14 +804,22 @@ class LayerPlugin(GimpToolPlugin):
                     - "show": Show all other layers
                     - "hide": Hide all other layers
                     - "invert": Toggle visibility of other layers
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - layers_modified: Number of layers that were modified
                 - image_path: Path to the modified image
                 - visibility: Dict mapping layer indices to their new visibility state
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the visibility change operation fails
@@ -494,19 +827,33 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices:
                     return self.create_error_response("No layer indices provided")
                 
+=======
+
+                if not layer_indices:
+                    return self.create_error_response("No layer indices provided")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 valid_affect = ["none", "show", "hide", "invert"]
                 if affect_others not in valid_affect:
                     return self.create_error_response(
                         f"Invalid affect_others value. Must be one of: {', '.join(valid_affect)}"
                     )
+<<<<<<< HEAD
                 
                 # Convert layer indices to a set for faster lookups
                 target_indices = set(layer_indices)
                 
+=======
+
+                # Convert layer indices to a set for faster lookups
+                set(layer_indices)
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -529,25 +876,41 @@ class LayerPlugin(GimpToolPlugin):
                                        ((string=? "{affect_others}" "invert") (not (car (gimp-drawable-get-visible layer))))
                                        (else (car (gimp-drawable-get-visible layer)))
                                    )))
+<<<<<<< HEAD
                                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 ; Only update if visibility changes
                                 (when (not (eq? new-visible (car (gimp-drawable-get-visible layer))))
                                     (gimp-drawable-set-visible layer new-visible)
                                     (set! modified (+ modified 1))
                                 )
+<<<<<<< HEAD
                                 
                                 ; Record the new visibility state
                                 (set! visibility (cons (cons i new-visible) visibility))
                                 
+=======
+
+                                ; Record the new visibility state
+                                (set! visibility (cons (cons i new-visible) visibility))
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 (loop (+ i 1))
                             )
                         )
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
                     ; Return the list of modified layers and their visibility
                     (cons
@@ -556,12 +919,23 @@ class LayerPlugin(GimpToolPlugin):
                             (string-append 
                                 (number->string (car pair)) 
                                 ":" 
+=======
+
+                    ; Return the list of modified layers and their visibility
+                    (cons
+                        (number->string modified)
+                        (map (lambda (pair)
+                            (string-append
+                                (number->string (car pair))
+                                ":"
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 (if (cdr pair) "true" "false")
                             )
                         ) visibility)
                     )
                 ))
                 """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -601,6 +975,45 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error setting layer visibility: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to set layer visibility: {str(e)}")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        target_indices_list=" ".join(map(str, layer_indices)),
+                        visible="TRUE" if visible else "FALSE",
+                        affect_others=affect_others,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to set layer visibility: {result}")
+
+                result_parts = result.strip().split("\n")
+                if not result_parts:
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                modified_count = int(result_parts[0].strip("() "))
+
+                # Parse visibility dictionary
+                visibility = {}
+                for part in result_parts[1:]:
+                    if ":" in part:
+                        idx_str, vis_str = part.strip("() ").split(":", 1)
+                        visibility[int(idx_str)] = vis_str.lower() == "true"
+
+                return self.create_success_response(
+                    data={"layers_modified": modified_count, "image_path": image_path, "visibility": visibility},
+                    message=f"Updated visibility for {modified_count} layers",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error setting layer visibility: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to set layer visibility: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="create_layer_mask",
             description="Create a mask for a layer with various initialization options.",
@@ -609,23 +1022,36 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_index": {
                     "type": "integer",
                     "minimum": 0,
                     "description": "Index of the layer to add a mask to",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "mask_type": {
                     "type": "string",
                     "enum": ["white", "black", "alpha", "selection", "grayscale", "transfer_alpha", "color"],
                     "default": "white",
+<<<<<<< HEAD
                     "description": "Type of mask to create"
+=======
+                    "description": "Type of mask to create",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "color": {
                     "type": "string",
                     "description": "Color for 'color' mask type (hex format, e.g., '#RRGGBB' or '#RRGGBBAA')",
+<<<<<<< HEAD
                     "default": "#000000"
                 },
                 "invert": {
@@ -633,6 +1059,11 @@ class LayerPlugin(GimpToolPlugin):
                     "description": "Whether to invert the mask",
                     "default": False
                 }
+=======
+                    "default": "#000000",
+                },
+                "invert": {"type": "boolean", "description": "Whether to invert the mask", "default": False},
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -641,18 +1072,28 @@ class LayerPlugin(GimpToolPlugin):
                     "mask_created": {"type": "boolean"},
                     "image_path": {"type": "string"},
                     "layer_index": {"type": "integer"},
+<<<<<<< HEAD
                     "mask_type": {"type": "string"}
                 },
                 "description": "Result of the mask creation operation"
+=======
+                    "mask_type": {"type": "string"},
+                },
+                "description": "Result of the mask creation operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
                     "description": "Add a white mask to a layer",
+<<<<<<< HEAD
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_index": 0,
                         "mask_type": "white"
                     }
+=======
+                    "parameters": {"image_path": "/path/to/image.xcf", "layer_index": 0, "mask_type": "white"},
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 {
                     "description": "Add a grayscale mask from selection",
@@ -660,6 +1101,7 @@ class LayerPlugin(GimpToolPlugin):
                         "image_path": "/path/to/image.xcf",
                         "layer_index": 1,
                         "mask_type": "selection",
+<<<<<<< HEAD
                         "invert": True
                     }
                 }
@@ -675,6 +1117,19 @@ class LayerPlugin(GimpToolPlugin):
             """
             Create a mask for a layer with various initialization options.
             
+=======
+                        "invert": True,
+                    },
+                },
+            ],
+        )
+        async def create_layer_mask(
+            image_path: str, layer_index: int, mask_type: str = "white", color: str = "#000000", invert: bool = False
+        ) -> dict[str, Any]:
+            """
+            Create a mask for a layer with various initialization options.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             This tool allows creating different types of masks for a layer:
             - white: Fully white (opaque) mask
             - black: Fully black (transparent) mask
@@ -683,14 +1138,22 @@ class LayerPlugin(GimpToolPlugin):
             - grayscale: Grayscale copy of the layer as mask
             - transfer_alpha: Transfer layer's alpha channel to mask
             - color: Mask from a specific color
+<<<<<<< HEAD
             
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_index: Index of the layer to add a mask to (0-based)
                 mask_type: Type of mask to create
                 color: Color for 'color' mask type (ignored for other types)
                 invert: Whether to invert the mask
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
@@ -698,7 +1161,11 @@ class LayerPlugin(GimpToolPlugin):
                 - image_path: Path to the modified image
                 - layer_index: Index of the layer that got the mask
                 - mask_type: The type of mask that was created
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the mask creation fails
@@ -706,12 +1173,17 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 valid_mask_types = ["white", "black", "alpha", "selection", "grayscale", "transfer_alpha", "color"]
                 if mask_type not in valid_mask_types:
                     return self.create_error_response(
                         f"Invalid mask type. Must be one of: {', '.join(valid_mask_types)}"
                     )
+<<<<<<< HEAD
                 
                 if mask_type == "color" and not self.validate_color(color, allow_alpha=True):
                     return self.create_error_response("Invalid color format. Use hex format like '#RRGGBB' or '#RRGGBBAA'")
@@ -720,15 +1192,34 @@ class LayerPlugin(GimpToolPlugin):
                 color_values = [0, 0, 0, 255]  # Default black
                 if mask_type == "color" and color.startswith('#'):
                     hex_color = color.lstrip('#')
+=======
+
+                if mask_type == "color" and not self.validate_color(color, allow_alpha=True):
+                    return self.create_error_response(
+                        "Invalid color format. Use hex format like '#RRGGBB' or '#RRGGBBAA'"
+                    )
+
+                # Convert color to RGBA if needed
+                color_values = [0, 0, 0, 255]  # Default black
+                if mask_type == "color" and color.startswith("#"):
+                    hex_color = color.lstrip("#")
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     if len(hex_color) == 3:  # Short format (#RGB)
                         color_values = [int(hex_color[i] * 2, 16) for i in range(3)] + [255]
                     elif len(hex_color) == 4:  # Short format with alpha (#RGBA)
                         color_values = [int(hex_color[i] * 2, 16) for i in range(3)] + [int(hex_color[3] * 2, 16)]
                     elif len(hex_color) == 6:  # Full format (#RRGGBB)
+<<<<<<< HEAD
                         color_values = [int(hex_color[i:i+2], 16) for i in range(0, 6, 2)] + [255]
                     else:  # Full format with alpha (#RRGGBBAA)
                         color_values = [int(hex_color[i:i+2], 16) for i in range(0, 8, 2)]
                 
+=======
+                        color_values = [int(hex_color[i : i + 2], 16) for i in range(0, 6, 2)] + [255]
+                    else:  # Full format with alpha (#RRGGBBAA)
+                        color_values = [int(hex_color[i : i + 2], 16) for i in range(0, 8, 2)]
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -748,7 +1239,11 @@ class LayerPlugin(GimpToolPlugin):
                                 (gimp-layer-remove-mask layer MASK-APPLY)
                             )
                         )
+<<<<<<< HEAD
                         
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                         ; Create the appropriate type of mask
                         (let ((mask (cond
                             ((string-ci=? "{mask_type}" "white")
@@ -771,28 +1266,45 @@ class LayerPlugin(GimpToolPlugin):
                                 ))
                             (else (car (gimp-layer-create-mask layer ADD-WHITE-MASK)))
                         )))
+<<<<<<< HEAD
                             
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                             ; Add the mask to the layer
                             (when mask
                                 (gimp-layer-add-mask layer mask)
                                 (set! mask-created TRUE)
+<<<<<<< HEAD
                                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 ; Invert if requested
                                 (when {invert}
                                     (gimp-invert mask)
                                 )
                             )
                         )
+<<<<<<< HEAD
                         
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                         ; Save and clean up
                         (gimp-displays-flush)
                         (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     (gimp-image-delete image)
                     (if layer (list "TRUE" "{mask_type}") (list "FALSE" "Invalid layer index"))
                 ))
                 """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -820,11 +1332,43 @@ class LayerPlugin(GimpToolPlugin):
                 if not success:
                     return self.create_error_response(f"Failed to create mask: {mask_type_used}")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\\\", "\\\\\\\\"),
+                        layer_index=layer_index,
+                        mask_type=mask_type.lower(),
+                        r=color_values[0],
+                        g=color_values[1],
+                        b=color_values[2],
+                        a=color_values[3],
+                        invert="TRUE" if invert else "FALSE",
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to create layer mask: {result}")
+
+                result_parts = result.strip().split("\n")
+                if len(result_parts) < 2:
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                success = result_parts[0].strip('()\\"') == "TRUE"
+                mask_type_used = result_parts[1].strip('()\\"')
+
+                if not success:
+                    return self.create_error_response(f"Failed to create mask: {mask_type_used}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 return self.create_success_response(
                     data={
                         "mask_created": True,
                         "image_path": image_path,
                         "layer_index": layer_index,
+<<<<<<< HEAD
                         "mask_type": mask_type_used
                     },
                     message=f"Successfully created {mask_type_used} mask for layer {layer_index}"
@@ -834,6 +1378,17 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error creating layer mask: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to create layer mask: {str(e)}")
                 
+=======
+                        "mask_type": mask_type_used,
+                    },
+                    message=f"Successfully created {mask_type_used} mask for layer {layer_index}",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error creating layer mask: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to create layer mask: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="toggle_layer_visibility",
             description="Toggle visibility of specified layers in the image.",
@@ -842,20 +1397,33 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "Indices of layers to toggle visibility",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "affect_others": {
                     "type": "string",
                     "enum": ["none", "show", "hide", "toggle"],
                     "description": "What to do with layers not in layer_indices",
+<<<<<<< HEAD
                     "default": "none"
                 }
+=======
+                    "default": "none",
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -863,13 +1431,20 @@ class LayerPlugin(GimpToolPlugin):
                     "success": {"type": "boolean"},
                     "layers_modified": {"type": "integer"},
                     "image_path": {"type": "string"},
+<<<<<<< HEAD
                     "visibility": {"type": "object", "additionalProperties": {"type": "boolean"}}
                 },
                 "description": "Result of the visibility toggle operation"
+=======
+                    "visibility": {"type": "object", "additionalProperties": {"type": "boolean"}},
+                },
+                "description": "Result of the visibility toggle operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
                     "description": "Toggle visibility of specific layers",
+<<<<<<< HEAD
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0, 2]
@@ -896,6 +1471,25 @@ class LayerPlugin(GimpToolPlugin):
             This tool allows toggling the visibility of multiple layers at once.
             You can also specify what to do with layers not in the provided indices.
             
+=======
+                    "parameters": {"image_path": "/path/to/image.xcf", "layer_indices": [0, 2]},
+                },
+                {
+                    "description": "Show only specified layers and hide others",
+                    "parameters": {"image_path": "/path/to/image.xcf", "layer_indices": [1], "affect_others": "hide"},
+                },
+            ],
+        )
+        async def toggle_layer_visibility(
+            image_path: str, layer_indices: list[int], affect_others: str = "none"
+        ) -> dict[str, Any]:
+            """
+            Toggle visibility of specified layers in the image.
+
+            This tool allows toggling the visibility of multiple layers at once.
+            You can also specify what to do with layers not in the provided indices.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: Indices of layers to toggle visibility (0-based)
@@ -904,14 +1498,22 @@ class LayerPlugin(GimpToolPlugin):
                     - "show": Show all other layers
                     - "hide": Hide all other layers
                     - "toggle": Toggle visibility of other layers
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - layers_modified: Number of layers that were modified
                 - image_path: Path to the modified image
                 - visibility: Dict mapping layer indices to their new visibility state
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the visibility toggle operation fails
@@ -919,19 +1521,33 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices:
                     return self.create_error_response("No layer indices provided")
                 
+=======
+
+                if not layer_indices:
+                    return self.create_error_response("No layer indices provided")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 valid_affect = ["none", "show", "hide", "toggle"]
                 if affect_others not in valid_affect:
                     return self.create_error_response(
                         f"Invalid affect_others value. Must be one of: {', '.join(valid_affect)}"
                     )
+<<<<<<< HEAD
                 
                 # Convert layer indices to a set for faster lookups
                 target_indices = set(layer_indices)
                 
+=======
+
+                # Convert layer indices to a set for faster lookups
+                set(layer_indices)
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -955,25 +1571,41 @@ class LayerPlugin(GimpToolPlugin):
                                        ((string=? "{affect_others}" "toggle") (not current-visible))
                                        (else current-visible)
                                    )))
+<<<<<<< HEAD
                                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 ; Only update if visibility changes
                                 (when (not (eq? new-visible current-visible))
                                     (gimp-drawable-set-visible layer new-visible)
                                     (set! modified (+ modified 1))
                                 )
+<<<<<<< HEAD
                                 
                                 ; Record the new visibility state
                                 (set! visibility (cons (cons i new-visible) visibility))
                                 
+=======
+
+                                ; Record the new visibility state
+                                (set! visibility (cons (cons i new-visible) visibility))
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 (loop (+ i 1))
                             )
                         )
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
                     ; Return the list of modified layers and their visibility
                     (cons
@@ -982,12 +1614,23 @@ class LayerPlugin(GimpToolPlugin):
                             (string-append 
                                 (number->string (car pair)) 
                                 ":" 
+=======
+
+                    ; Return the list of modified layers and their visibility
+                    (cons
+                        (number->string modified)
+                        (map (lambda (pair)
+                            (string-append
+                                (number->string (car pair))
+                                ":"
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                 (if (cdr pair) "true" "false")
                             )
                         ) visibility)
                     )
                 ))
                 """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -1026,6 +1669,44 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error toggling layer visibility: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to toggle layer visibility: {str(e)}")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        target_indices_list=" ".join(map(str, layer_indices)),
+                        affect_others=affect_others,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to toggle layer visibility: {result}")
+
+                result_parts = result.strip().split("\n")
+                if not result_parts:
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                modified_count = int(result_parts[0].strip("() "))
+
+                # Parse visibility dictionary
+                visibility = {}
+                for part in result_parts[1:]:
+                    if ":" in part:
+                        idx_str, vis_str = part.strip("() ").split(":", 1)
+                        visibility[int(idx_str)] = vis_str.lower() == "true"
+
+                return self.create_success_response(
+                    data={"layers_modified": modified_count, "image_path": image_path, "visibility": visibility},
+                    message=f"Toggled visibility for {modified_count} layers",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error toggling layer visibility: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to toggle layer visibility: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="set_layer_opacity",
             description="Set the opacity of one or more layers in the image.",
@@ -1034,26 +1715,43 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "Indices of layers to modify",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "opacity": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100,
                     "description": "Opacity value (0-100)",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "affect_others": {
                     "type": "boolean",
                     "description": "Whether to apply the opacity to all other layers",
+<<<<<<< HEAD
                     "default": False
                 }
+=======
+                    "default": False,
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -1061,18 +1759,28 @@ class LayerPlugin(GimpToolPlugin):
                     "success": {"type": "boolean"},
                     "layers_modified": {"type": "integer"},
                     "image_path": {"type": "string"},
+<<<<<<< HEAD
                     "opacity": {"type": "number"}
                 },
                 "description": "Result of the opacity change operation"
+=======
+                    "opacity": {"type": "number"},
+                },
+                "description": "Result of the opacity change operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
                     "description": "Set opacity of specific layers",
+<<<<<<< HEAD
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0, 2],
                         "opacity": 50
                     }
+=======
+                    "parameters": {"image_path": "/path/to/image.xcf", "layer_indices": [0, 2], "opacity": 50},
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 {
                     "description": "Set opacity of all layers",
@@ -1080,6 +1788,7 @@ class LayerPlugin(GimpToolPlugin):
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0],
                         "opacity": 75,
+<<<<<<< HEAD
                         "affect_others": True
                     }
                 }
@@ -1097,20 +1806,44 @@ class LayerPlugin(GimpToolPlugin):
             This tool allows setting the opacity of multiple layers at once.
             The opacity value should be between 0 (transparent) and 100 (opaque).
             
+=======
+                        "affect_others": True,
+                    },
+                },
+            ],
+        )
+        async def set_layer_opacity(
+            image_path: str, layer_indices: list[int], opacity: float, affect_others: bool = False
+        ) -> dict[str, Any]:
+            """
+            Set the opacity of one or more layers in the image.
+
+            This tool allows setting the opacity of multiple layers at once.
+            The opacity value should be between 0 (transparent) and 100 (opaque).
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: Indices of layers to modify (0-based)
                 opacity: Opacity value (0-100)
                 affect_others: If True, applies the opacity to all layers in the image
                               regardless of layer_indices
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - layers_modified: Number of layers that were modified
                 - image_path: Path to the modified image
                 - opacity: The opacity value that was set
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the opacity change operation fails
@@ -1118,6 +1851,7 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices and not affect_others:
                     return self.create_error_response("No layer indices provided and affect_others is False")
@@ -1125,13 +1859,26 @@ class LayerPlugin(GimpToolPlugin):
                 if not (0 <= opacity <= 100):
                     return self.create_error_response("Opacity must be between 0 and 100")
                 
+=======
+
+                if not layer_indices and not affect_others:
+                    return self.create_error_response("No layer indices provided and affect_others is False")
+
+                if not (0 <= opacity <= 100):
+                    return self.create_error_response("Opacity must be between 0 and 100")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Convert opacity to 0-255 range for GIMP
                 gimp_opacity = int((opacity / 100.0) * 255)
                 if gimp_opacity < 0:
                     gimp_opacity = 0
                 elif gimp_opacity > 255:
                     gimp_opacity = 255
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -1154,11 +1901,16 @@ class LayerPlugin(GimpToolPlugin):
                             )
                         )
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
                     (number->string modified)
                 )
@@ -1194,6 +1946,41 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error setting layer opacity: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to set layer opacity: {str(e)}")
                 
+=======
+
+                    (number->string modified)
+                )
+                """
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        target_indices_list=" ".join(map(str, layer_indices)) if layer_indices else "0",
+                        apply_all="#t" if affect_others else "#f",
+                        opacity=gimp_opacity,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to set layer opacity: {result}")
+
+                try:
+                    modified_count = int(result.strip("() "))
+                except (ValueError, AttributeError):
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                return self.create_success_response(
+                    data={"layers_modified": modified_count, "image_path": image_path, "opacity": opacity},
+                    message=f"Set opacity to {opacity}% for {modified_count} layers",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error setting layer opacity: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to set layer opacity: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="set_layer_blend_mode",
             description="Set the blend mode of one or more layers in the image.",
@@ -1202,17 +1989,26 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "Indices of layers to modify",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "blend_mode": {
                     "type": "string",
                     "enum": [
+<<<<<<< HEAD
                         "normal", "dissolve", "behind", "multiply", "screen", "overlay",
                         "difference", "addition", "subtract", "darken-only", "lighten-only",
                         "hue", "saturation", "color", "value", "divide", "dodge", "burn",
@@ -1221,12 +2017,48 @@ class LayerPlugin(GimpToolPlugin):
                     ],
                     "description": "Blend mode to set",
                     "required": True
+=======
+                        "normal",
+                        "dissolve",
+                        "behind",
+                        "multiply",
+                        "screen",
+                        "overlay",
+                        "difference",
+                        "addition",
+                        "subtract",
+                        "darken-only",
+                        "lighten-only",
+                        "hue",
+                        "saturation",
+                        "color",
+                        "value",
+                        "divide",
+                        "dodge",
+                        "burn",
+                        "hard-light",
+                        "soft-light",
+                        "grain-extract",
+                        "grain-merge",
+                        "color-erase",
+                        "erase",
+                        "replace",
+                        "anti-erase",
+                    ],
+                    "description": "Blend mode to set",
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "affect_others": {
                     "type": "boolean",
                     "description": "Whether to apply the blend mode to all other layers",
+<<<<<<< HEAD
                     "default": False
                 }
+=======
+                    "default": False,
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -1234,9 +2066,15 @@ class LayerPlugin(GimpToolPlugin):
                     "success": {"type": "boolean"},
                     "layers_modified": {"type": "integer"},
                     "image_path": {"type": "string"},
+<<<<<<< HEAD
                     "blend_mode": {"type": "string"}
                 },
                 "description": "Result of the blend mode change operation"
+=======
+                    "blend_mode": {"type": "string"},
+                },
+                "description": "Result of the blend mode change operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
@@ -1244,8 +2082,13 @@ class LayerPlugin(GimpToolPlugin):
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0, 2],
+<<<<<<< HEAD
                         "blend_mode": "multiply"
                     }
+=======
+                        "blend_mode": "multiply",
+                    },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 {
                     "description": "Set blend mode of all layers",
@@ -1253,6 +2096,7 @@ class LayerPlugin(GimpToolPlugin):
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0],
                         "blend_mode": "overlay",
+<<<<<<< HEAD
                         "affect_others": True
                     }
                 }
@@ -1270,6 +2114,22 @@ class LayerPlugin(GimpToolPlugin):
             This tool allows setting the blend mode of multiple layers at once.
             The blend mode determines how the layer interacts with layers below it.
             
+=======
+                        "affect_others": True,
+                    },
+                },
+            ],
+        )
+        async def set_layer_blend_mode(
+            image_path: str, layer_indices: list[int], blend_mode: str, affect_others: bool = False
+        ) -> dict[str, Any]:
+            """
+            Set the blend mode of one or more layers in the image.
+
+            This tool allows setting the blend mode of multiple layers at once.
+            The blend mode determines how the layer interacts with layers below it.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: Indices of layers to modify (0-based)
@@ -1281,14 +2141,22 @@ class LayerPlugin(GimpToolPlugin):
                     - color-erase, erase, replace, anti-erase
                 affect_others: If True, applies the blend mode to all layers in the image
                               regardless of layer_indices
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - layers_modified: Number of layers that were modified
                 - image_path: Path to the modified image
                 - blend_mode: The blend mode that was set
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the blend mode change operation fails
@@ -1296,6 +2164,7 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices and not affect_others:
                     return self.create_error_response("No layer indices provided and affect_others is False")
@@ -1320,6 +2189,49 @@ class LayerPlugin(GimpToolPlugin):
                 
                 gimp_blend_mode = blend_mode_map[blend_mode_lower]
                 
+=======
+
+                if not layer_indices and not affect_others:
+                    return self.create_error_response("No layer indices provided and affect_others is False")
+
+                # Map blend mode names to GIMP's internal constants
+                blend_mode_map = {
+                    "normal": 0,
+                    "dissolve": 1,
+                    "behind": 2,
+                    "multiply": 3,
+                    "screen": 4,
+                    "overlay": 5,
+                    "difference": 6,
+                    "addition": 7,
+                    "subtract": 8,
+                    "darken-only": 9,
+                    "lighten-only": 10,
+                    "hue": 11,
+                    "saturation": 12,
+                    "color": 13,
+                    "value": 14,
+                    "divide": 15,
+                    "dodge": 16,
+                    "burn": 17,
+                    "hard-light": 18,
+                    "soft-light": 19,
+                    "grain-extract": 20,
+                    "grain-merge": 21,
+                    "color-erase": 22,
+                    "erase": 23,
+                    "replace": 24,
+                    "anti-erase": 25,
+                }
+
+                blend_mode_lower = blend_mode.lower()
+                if blend_mode_lower not in blend_mode_map:
+                    valid_modes = ", ".join(f'"{m}"' for m in blend_mode_map.keys())
+                    return self.create_error_response(f"Invalid blend mode. Must be one of: {valid_modes}")
+
+                gimp_blend_mode = blend_mode_map[blend_mode_lower]
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -1342,11 +2254,16 @@ class LayerPlugin(GimpToolPlugin):
                             )
                         )
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
                     (number->string modified)
                 )
@@ -1382,6 +2299,41 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error setting layer blend mode: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to set layer blend mode: {str(e)}")
                 
+=======
+
+                    (number->string modified)
+                )
+                """
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        target_indices_list=" ".join(map(str, layer_indices)) if layer_indices else "0",
+                        apply_all="#t" if affect_others else "#f",
+                        blend_mode=gimp_blend_mode,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to set layer blend mode: {result}")
+
+                try:
+                    modified_count = int(result.strip("() "))
+                except (ValueError, AttributeError):
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                return self.create_success_response(
+                    data={"layers_modified": modified_count, "image_path": image_path, "blend_mode": blend_mode},
+                    message=f"Set blend mode to {blend_mode} for {modified_count} layers",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error setting layer blend mode: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to set layer blend mode: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="group_layers",
             description="Group multiple layers together in a layer group.",
@@ -1390,12 +2342,17 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "Indices of layers to include in the group (0-based, top to bottom)",
+<<<<<<< HEAD
                     "required": True
                 },
                 "group_name": {
@@ -1407,17 +2364,35 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "integer",
                     "description": "Position to insert the group (0 = top, -1 = bottom, or specific index)",
                     "default": 0
+=======
+                    "required": True,
+                },
+                "group_name": {"type": "string", "description": "Name for the new layer group", "default": "Group"},
+                "position": {
+                    "type": "integer",
+                    "description": "Position to insert the group (0 = top, -1 = bottom, or specific index)",
+                    "default": 0,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "visible": {
                     "type": "boolean",
                     "description": "Whether the group should be visible after creation",
+<<<<<<< HEAD
                     "default": True
+=======
+                    "default": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "expanded": {
                     "type": "boolean",
                     "description": "Whether the group should be expanded in the layer stack",
+<<<<<<< HEAD
                     "default": True
                 }
+=======
+                    "default": True,
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -1426,9 +2401,15 @@ class LayerPlugin(GimpToolPlugin):
                     "group_index": {"type": "integer"},
                     "image_path": {"type": "string"},
                     "layers_grouped": {"type": "integer"},
+<<<<<<< HEAD
                     "group_name": {"type": "string"}
                 },
                 "description": "Result of the layer grouping operation"
+=======
+                    "group_name": {"type": "string"},
+                },
+                "description": "Result of the layer grouping operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
@@ -1436,8 +2417,13 @@ class LayerPlugin(GimpToolPlugin):
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [1, 2, 3],
+<<<<<<< HEAD
                         "group_name": "My Group"
                     }
+=======
+                        "group_name": "My Group",
+                    },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 {
                     "description": "Group layers and place at specific position",
@@ -1445,6 +2431,7 @@ class LayerPlugin(GimpToolPlugin):
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [0, 1],
                         "position": 2,
+<<<<<<< HEAD
                         "visible": False
                     }
                 }
@@ -1464,6 +2451,27 @@ class LayerPlugin(GimpToolPlugin):
             This tool creates a new layer group and moves the specified layers into it.
             The layers will be added to the group in the order specified by layer_indices.
             
+=======
+                        "visible": False,
+                    },
+                },
+            ],
+        )
+        async def group_layers(
+            image_path: str,
+            layer_indices: list[int],
+            group_name: str = "Group",
+            position: int = 0,
+            visible: bool = True,
+            expanded: bool = True,
+        ) -> dict[str, Any]:
+            """
+            Group multiple layers together in a layer group.
+
+            This tool creates a new layer group and moves the specified layers into it.
+            The layers will be added to the group in the order specified by layer_indices.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: Indices of layers to include in the group (0-based, top to bottom)
@@ -1471,7 +2479,11 @@ class LayerPlugin(GimpToolPlugin):
                 position: Position to insert the group (0 = top, -1 = bottom, or specific index)
                 visible: Whether the group should be visible after creation
                 expanded: Whether the group should be expanded in the layer stack
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
@@ -1479,7 +2491,11 @@ class LayerPlugin(GimpToolPlugin):
                 - image_path: Path to the modified image
                 - layers_grouped: Number of layers moved into the group
                 - group_name: Name of the created group
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the group creation or layer movement fails
@@ -1487,6 +2503,7 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices:
                     return self.create_error_response("No layer indices provided")
@@ -1494,6 +2511,15 @@ class LayerPlugin(GimpToolPlugin):
                 if not group_name.strip():
                     group_name = "Group"
                 
+=======
+
+                if not layer_indices:
+                    return self.create_error_response("No layer indices provided")
+
+                if not group_name.strip():
+                    group_name = "Group"
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -1509,12 +2535,21 @@ class LayerPlugin(GimpToolPlugin):
                     ; Set group properties
                     (gimp-item-set-visible group {group_visible})
                     (gimp-item-set-name group "{group_name}")
+<<<<<<< HEAD
                     
                     ; Add group to the image at the specified position
                     (gimp-image-insert-layer image group 0 {position})
                     
                     ; Move layers into the group
                     (for-each 
+=======
+
+                    ; Add group to the image at the specified position
+                    (gimp-image-insert-layer image group 0 {position})
+
+                    ; Move layers into the group
+                    (for-each
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                         (lambda (i)
                             (when (and (>= i 0) (< i num-layers))
                                 (let ((layer (vector-ref layer-array i)))
@@ -1525,25 +2560,41 @@ class LayerPlugin(GimpToolPlugin):
                         )
                         sorted-indices
                     )
+<<<<<<< HEAD
                     
                     ; Set group expansion state
                     (gimp-item-set-expanded group {group_expanded})
                     
+=======
+
+                    ; Set group expansion state
+                    (gimp-item-set-expanded group {group_expanded})
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Return group index and layers grouped
                     (list (number->string (car (gimp-item-get-index group))) (number->string layers-grouped))
                 )
                 """
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Prepare the position parameter for Script-Fu
                 # In GIMP, 0 = top, -1 = bottom, or specific index
                 gimp_position = position
                 if gimp_position < -1:
                     gimp_position = -1  # Bottom
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -1569,11 +2620,43 @@ class LayerPlugin(GimpToolPlugin):
                 except (ValueError, IndexError):
                     return self.create_error_response("Failed to parse GIMP response")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        target_indices_list=" ".join(
+                            map(str, sorted(layer_indices, reverse=True))
+                        ),  # Sort descending for proper removal
+                        group_name=group_name.replace('"', '\\"'),
+                        position=gimp_position,
+                        group_visible="TRUE" if visible else "FALSE",
+                        group_expanded="TRUE" if expanded else "FALSE",
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to group layers: {result}")
+
+                result_parts = result.strip().split("\n")
+                if len(result_parts) < 2:
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                try:
+                    group_index = int(result_parts[0].strip('() "'))
+                    layers_grouped = int(result_parts[1].strip('() "'))
+                except (ValueError, IndexError):
+                    return self.create_error_response("Failed to parse GIMP response")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 return self.create_success_response(
                     data={
                         "group_index": group_index,
                         "image_path": image_path,
                         "layers_grouped": layers_grouped,
+<<<<<<< HEAD
                         "group_name": group_name
                     },
                     message=f"Created group '{group_name}' with {layers_grouped} layers at position {group_index}"
@@ -1583,6 +2666,17 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error grouping layers: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to group layers: {str(e)}")
                 
+=======
+                        "group_name": group_name,
+                    },
+                    message=f"Created group '{group_name}' with {layers_grouped} layers at position {group_index}",
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error grouping layers: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to group layers: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="ungroup_layers",
             description="Ungroup layers from a layer group.",
@@ -1591,29 +2685,50 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "group_index": {
                     "type": "integer",
                     "minimum": 0,
                     "description": "Index of the layer group to ungroup (0-based, top to bottom)",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "position": {
                     "type": "integer",
                     "description": "Position to insert the ungrouped layers (0 = top, -1 = bottom, or specific index)",
+<<<<<<< HEAD
                     "default": -1
+=======
+                    "default": -1,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "delete_empty_group": {
                     "type": "boolean",
                     "description": "Whether to delete the group if it becomes empty after ungrouping",
+<<<<<<< HEAD
                     "default": True
+=======
+                    "default": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "recursive": {
                     "type": "boolean",
                     "description": "Whether to recursively ungroup nested groups",
+<<<<<<< HEAD
                     "default": False
                 }
+=======
+                    "default": False,
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -1621,17 +2736,27 @@ class LayerPlugin(GimpToolPlugin):
                     "success": {"type": "boolean"},
                     "layers_ungrouped": {"type": "integer"},
                     "image_path": {"type": "string"},
+<<<<<<< HEAD
                     "group_deleted": {"type": "boolean"}
                 },
                 "description": "Result of the layer ungrouping operation"
+=======
+                    "group_deleted": {"type": "boolean"},
+                },
+                "description": "Result of the layer ungrouping operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
                     "description": "Ungroup a layer group with default settings",
+<<<<<<< HEAD
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "group_index": 2
                     }
+=======
+                    "parameters": {"image_path": "/path/to/image.xcf", "group_index": 2},
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 {
                     "description": "Ungroup and keep the empty group",
@@ -1639,16 +2764,24 @@ class LayerPlugin(GimpToolPlugin):
                         "image_path": "/path/to/image.xcf",
                         "group_index": 1,
                         "delete_empty_group": False,
+<<<<<<< HEAD
                         "position": 0
                     }
                 }
             ]
+=======
+                        "position": 0,
+                    },
+                },
+            ],
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         )
         async def ungroup_layers(
             image_path: str,
             group_index: int,
             position: int = -1,
             delete_empty_group: bool = True,
+<<<<<<< HEAD
             recursive: bool = False
         ) -> Dict[str, Any]:
             """
@@ -1657,20 +2790,38 @@ class LayerPlugin(GimpToolPlugin):
             This tool removes layers from a group and optionally deletes the empty group.
             The layers will be moved to the specified position in the layer stack.
             
+=======
+            recursive: bool = False,
+        ) -> dict[str, Any]:
+            """
+            Ungroup layers from a layer group.
+
+            This tool removes layers from a group and optionally deletes the empty group.
+            The layers will be moved to the specified position in the layer stack.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 group_index: Index of the layer group to ungroup (0-based, top to bottom)
                 position: Position to insert the ungrouped layers (0 = top, -1 = bottom, or specific index)
                 delete_empty_group: Whether to delete the group if it becomes empty after ungrouping
                 recursive: Whether to recursively ungroup nested groups
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - layers_ungrouped: Number of layers that were ungrouped
                 - image_path: Path to the modified image
                 - group_deleted: Whether the group was deleted (if delete_empty_group was True)
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the ungrouping operation fails
@@ -1678,10 +2829,17 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if group_index < 0:
                     return self.create_error_response("Group index must be non-negative")
                 
+=======
+
+                if group_index < 0:
+                    return self.create_error_response("Group index must be non-negative")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -1713,7 +2871,11 @@ class LayerPlugin(GimpToolPlugin):
                                 )
                                 (set! i (- i 1))
                             )
+<<<<<<< HEAD
                             
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                             ; Delete the group if it's empty and requested
                             (when (and {delete_empty} (<= (car (gimp-item-get-children group)) 0))
                                 (gimp-image-remove-layer image group)
@@ -1721,16 +2883,25 @@ class LayerPlugin(GimpToolPlugin):
                             )
                         )
                     )
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     (gimp-image-delete image)
+<<<<<<< HEAD
                     
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Return the number of layers ungrouped and whether the group was deleted
                     (list (number->string layers-ungrouped) (if group-deleted "#t" "#f"))
                 )
                 """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -1755,10 +2926,39 @@ class LayerPlugin(GimpToolPlugin):
                 except (ValueError, IndexError):
                     return self.create_error_response("Failed to parse GIMP response")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        group_index=group_index,
+                        position=position,
+                        delete_empty="#t" if delete_empty_group else "#f",
+                        recursive="#t" if recursive else "#f",
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to ungroup layers: {result}")
+
+                result_parts = result.strip().split("\n")
+                if len(result_parts) < 2:
+                    return self.create_error_response("Unexpected response from GIMP")
+
+                try:
+                    layers_ungrouped = int(result_parts[0].strip('() "'))
+                    group_deleted = result_parts[1].strip('() "').lower() == "#t"
+                except (ValueError, IndexError):
+                    return self.create_error_response("Failed to parse GIMP response")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 return self.create_success_response(
                     data={
                         "layers_ungrouped": layers_ungrouped,
                         "image_path": image_path,
+<<<<<<< HEAD
                         "group_deleted": group_deleted
                     },
                     message=f"Ungrouped {layers_ungrouped} layers" + (" and deleted empty group" if group_deleted else "")
@@ -1768,6 +2968,18 @@ class LayerPlugin(GimpToolPlugin):
                 self.logger.error(f"Error ungrouping layers: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to ungroup layers: {str(e)}")
                 
+=======
+                        "group_deleted": group_deleted,
+                    },
+                    message=f"Ungrouped {layers_ungrouped} layers"
+                    + (" and deleted empty group" if group_deleted else ""),
+                )
+
+            except Exception as e:
+                self.logger.error(f"Error ungrouping layers: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to ungroup layers: {e!s}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
         @app.tool(
             name="duplicate_layers",
             description="Duplicate one or more layers with optional offset and naming.",
@@ -1776,45 +2988,78 @@ class LayerPlugin(GimpToolPlugin):
                     "type": "string",
                     "description": "Path to the GIMP image file",
                     "required": True,
+<<<<<<< HEAD
                     "format": "file"
+=======
+                    "format": "file",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "layer_indices": {
                     "type": "array",
                     "items": {"type": "integer", "minimum": 0},
                     "description": "Indices of layers to duplicate (0-based, top to bottom)",
+<<<<<<< HEAD
                     "required": True
+=======
+                    "required": True,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "count": {
                     "type": "integer",
                     "minimum": 1,
                     "description": "Number of times to duplicate each layer",
+<<<<<<< HEAD
                     "default": 1
+=======
+                    "default": 1,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "offset_x": {
                     "type": "integer",
                     "description": "Horizontal offset for each duplicate (pixels)",
+<<<<<<< HEAD
                     "default": 10
+=======
+                    "default": 10,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "offset_y": {
                     "type": "integer",
                     "description": "Vertical offset for each duplicate (pixels)",
+<<<<<<< HEAD
                     "default": 10
+=======
+                    "default": 10,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "name_suffix": {
                     "type": "string",
                     "description": "Suffix to append to duplicated layer names (e.g., 'copy')",
+<<<<<<< HEAD
                     "default": "copy"
+=======
+                    "default": "copy",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "link_duplicates": {
                     "type": "boolean",
                     "description": "Whether to link the duplicated layers together",
+<<<<<<< HEAD
                     "default": False
+=======
+                    "default": False,
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 "position": {
                     "type": "integer",
                     "description": "Position to insert duplicates (0 = above original, -1 = below, or specific index)",
+<<<<<<< HEAD
                     "default": 0
                 }
+=======
+                    "default": 0,
+                },
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             returns={
                 "type": "object",
@@ -1828,6 +3073,7 @@ class LayerPlugin(GimpToolPlugin):
                                 "original_index": {"type": "integer"},
                                 "original_name": {"type": "string"},
                                 "new_indices": {"type": "array", "items": {"type": "integer"}},
+<<<<<<< HEAD
                                 "new_names": {"type": "array", "items": {"type": "string"}}
                             }
                         }
@@ -1835,15 +3081,28 @@ class LayerPlugin(GimpToolPlugin):
                     "image_path": {"type": "string"}
                 },
                 "description": "Result of the layer duplication operation"
+=======
+                                "new_names": {"type": "array", "items": {"type": "string"}},
+                            },
+                        },
+                    },
+                    "image_path": {"type": "string"},
+                },
+                "description": "Result of the layer duplication operation",
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             },
             examples=[
                 {
                     "description": "Duplicate a single layer once with default settings",
+<<<<<<< HEAD
                     "parameters": {
                         "image_path": "/path/to/image.xcf",
                         "layer_indices": [2],
                         "count": 1
                     }
+=======
+                    "parameters": {"image_path": "/path/to/image.xcf", "layer_indices": [2], "count": 1},
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 },
                 {
                     "description": "Create multiple duplicates with offset and custom naming",
@@ -1853,6 +3112,7 @@ class LayerPlugin(GimpToolPlugin):
                         "count": 3,
                         "offset_x": 20,
                         "offset_y": 20,
+<<<<<<< HEAD
                         "name_suffix": "duplicate"
                     }
                 }
@@ -1861,11 +3121,22 @@ class LayerPlugin(GimpToolPlugin):
         async def duplicate_layers(
             image_path: str,
             layer_indices: List[int],
+=======
+                        "name_suffix": "duplicate",
+                    },
+                },
+            ],
+        )
+        async def duplicate_layers(
+            image_path: str,
+            layer_indices: list[int],
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             count: int = 1,
             offset_x: int = 10,
             offset_y: int = 10,
             name_suffix: str = "copy",
             link_duplicates: bool = False,
+<<<<<<< HEAD
             position: int = 0
         ) -> Dict[str, Any]:
             """
@@ -1874,6 +3145,16 @@ class LayerPlugin(GimpToolPlugin):
             This tool creates copies of the specified layers with the given options.
             Each duplicate can be offset from the original and given a new name.
             
+=======
+            position: int = 0,
+        ) -> dict[str, Any]:
+            """
+            Duplicate one or more layers with optional offset and naming.
+
+            This tool creates copies of the specified layers with the given options.
+            Each duplicate can be offset from the original and given a new name.
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Args:
                 image_path: Path to the GIMP image file
                 layer_indices: Indices of layers to duplicate (0-based, top to bottom)
@@ -1883,13 +3164,21 @@ class LayerPlugin(GimpToolPlugin):
                 name_suffix: Suffix to append to duplicated layer names
                 link_duplicates: Whether to link the duplicated layers together
                 position: Position to insert duplicates (0 = above original, -1 = below, or specific index)
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Returns:
                 Dictionary containing:
                 - success: Boolean indicating if the operation was successful
                 - duplicated_layers: List of objects with original and new layer information
                 - image_path: Path to the modified image
+<<<<<<< HEAD
                 
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
             Raises:
                 ValueError: If input validation fails
                 RuntimeError: If the duplication operation fails
@@ -1897,6 +3186,7 @@ class LayerPlugin(GimpToolPlugin):
             try:
                 if not self.validate_file_path(image_path, must_exist=True):
                     return self.create_error_response("Invalid image file")
+<<<<<<< HEAD
                 
                 if not layer_indices:
                     return self.create_error_response("No layer indices provided")
@@ -1904,6 +3194,15 @@ class LayerPlugin(GimpToolPlugin):
                 if count < 1:
                     return self.create_error_response("Count must be at least 1")
                 
+=======
+
+                if not layer_indices:
+                    return self.create_error_response("No layer indices provided")
+
+                if count < 1:
+                    return self.create_error_response("Count must be at least 1")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Build Script-Fu command
                 script = """
                 (let* (
@@ -1941,26 +3240,43 @@ class LayerPlugin(GimpToolPlugin):
                                         )
                                             ; Add the duplicate to the image
                                             (gimp-image-insert-layer image duplicate 0 {position})
+<<<<<<< HEAD
                                             
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                             ; Set the duplicate's properties
                                             (gimp-item-set-name duplicate new-name)
                                             (gimp-item-set-visible duplicate original-visible)
                                             (gimp-layer-set-opacity duplicate original-opacity)
                                             (gimp-layer-set-mode duplicate original-mode)
                                             (gimp-layer-set-offsets duplicate (+ original-x offset-x) (+ original-y offset-y))
+<<<<<<< HEAD
                                             
+=======
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                             ; Add to our tracking lists
                                             (set! new-indices (cons (car (gimp-item-get-index duplicate)) new-indices))
                                             (set! new-names (cons new-name new-names))
                                             (set! duplicates (cons duplicate duplicates))
                                         )
                                     )
+<<<<<<< HEAD
                                     
                                     ; Link duplicates if requested
                                     (when (and {link_duplicates} (not (null? duplicates)))
                                         (gimp-item-set-linked (car duplicates) TRUE)
                                         (for-each 
                                             (lambda (dup) 
+=======
+
+                                    ; Link duplicates if requested
+                                    (when (and {link_duplicates} (not (null? duplicates)))
+                                        (gimp-item-set-linked (car duplicates) TRUE)
+                                        (for-each
+                                            (lambda (dup)
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                                 (gimp-item-set-linked dup TRUE)
                                                 (gimp-item-add-to-selection image dup)
                                             )
@@ -1968,10 +3284,17 @@ class LayerPlugin(GimpToolPlugin):
                                         )
                                         (gimp-item-remove-selection image)
                                     )
+<<<<<<< HEAD
                                     
                                     ; Add to result
                                     (set! result (cons 
                                         (list 
+=======
+
+                                    ; Add to result
+                                    (set! result (cons
+                                        (list
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                             layer-index
                                             original-name
                                             (list->vector (reverse new-indices))
@@ -1984,16 +3307,28 @@ class LayerPlugin(GimpToolPlugin):
                         )
                         (list {layer_indices_list})
                     )
+<<<<<<< HEAD
                     
                     ; Save and clean up
                     (gimp-displays-flush)
                     (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
                     
+=======
+
+                    ; Save and clean up
+                    (gimp-displays-flush)
+                    (gimp-file-save RUN-NONINTERACTIVE image (car (gimp-image-get-active-drawable image)) "{image_path}" "{image_path}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                     ; Build the result string
                     (let ((result-str "("))
                         (for-each
                             (lambda (item)
+<<<<<<< HEAD
                                 (set! result-str (string-append result-str "(" 
+=======
+                                (set! result-str (string-append result-str "("
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                                     (number->string (car item)) " "
                                     "\"" (cadr item) "\" "
                                     "#(" (string-join (map number->string (vector->list (caddr item))) " ") ") "
@@ -2009,6 +3344,7 @@ class LayerPlugin(GimpToolPlugin):
                     )
                 )
                 """
+<<<<<<< HEAD
                 
                 # Execute the script
                 result = await self.cli_wrapper.execute_script_fu(script.format(
@@ -2026,11 +3362,33 @@ class LayerPlugin(GimpToolPlugin):
                 if not result or "Error" in result:
                     return self.create_error_response(f"Failed to duplicate layers: {result}")
                 
+=======
+
+                # Execute the script
+                result = await self.cli_wrapper.execute_script_fu(
+                    script.format(
+                        image_path=image_path.replace("\\", "\\\\"),
+                        layer_indices_list=" ".join(map(str, layer_indices)),
+                        count=count,
+                        offset_x=offset_x,
+                        offset_y=offset_y,
+                        name_suffix=name_suffix.replace('"', '\\"'),
+                        link_duplicates="#t" if link_duplicates else "#f",
+                        position=position,
+                    )
+                )
+
+                # Parse the result
+                if not result or "Error" in result:
+                    return self.create_error_response(f"Failed to duplicate layers: {result}")
+
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
                 # Parse the result string into a structured format
                 try:
                     # The result is in the format: ((original_index "original_name" #(new_indices...) #("new_names"...)) ...)
                     # We need to parse this into a proper Python structure
                     result_str = result.strip()
+<<<<<<< HEAD
                     if not result_str.startswith('((') or not result_str.endswith('))'):
                         raise ValueError("Unexpected result format")
                         
@@ -2072,3 +3430,45 @@ class LayerPlugin(GimpToolPlugin):
             except Exception as e:
                 self.logger.error(f"Error duplicating layers: {e}", exc_info=True)
                 return self.create_error_response(f"Failed to duplicate layers: {str(e)}")
+=======
+                    if not result_str.startswith("((") or not result_str.endswith("))"):
+                        raise ValueError("Unexpected result format")
+
+                    # Parse the result into a list of (original_index, original_name, [new_indices], [new_names])
+                    parsed_results = []
+                    for item in result_str[2:-2].split(")("):
+                        parts = item.split()
+                        if len(parts) < 4:
+                            continue
+
+                        original_index = int(parts[0])
+                        original_name = " ".join(parts[1:-2]).strip('"')
+
+                        # Parse new indices (format: #(1 2 3))
+                        new_indices = [int(idx) for idx in parts[-2][2:-1].split()]
+
+                        # Parse new names (format: #("name1" "name2"))
+                        new_names = [name.strip('"') for name in " ".join(parts[-1:])[3:-1].split('" "')]
+
+                        parsed_results.append(
+                            {
+                                "original_index": original_index,
+                                "original_name": original_name,
+                                "new_indices": new_indices,
+                                "new_names": new_names,
+                            }
+                        )
+
+                    return self.create_success_response(
+                        data={"duplicated_layers": parsed_results, "image_path": image_path},
+                        message=f"Successfully duplicated {sum(len(r['new_indices']) for r in parsed_results)} layers",
+                    )
+
+                except Exception as e:
+                    self.logger.error(f"Error parsing duplication result: {e}\nRaw result: {result}", exc_info=True)
+                    return self.create_error_response("Failed to parse layer duplication result")
+
+            except Exception as e:
+                self.logger.error(f"Error duplicating layers: {e}", exc_info=True)
+                return self.create_error_response(f"Failed to duplicate layers: {e!s}")
+>>>>>>> 49274ab (add Playwright e2e: backend health + frontend load smoke tests)
