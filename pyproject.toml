@@ -297,6 +297,9 @@ max_workers = 4
 request_timeout = 60.0
 gimp_timeout = 30.0
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.ruff]
 line-length = 200
 target-version = "py312"

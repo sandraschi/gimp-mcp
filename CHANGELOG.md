@@ -1,4 +1,19 @@
 
+## [Unreleased] - 2026-12-22
+
+### Fixed
+- Tool names in docs, prompts, help output and metadata now match the registered `*_tool` names (`gimp_file` -> `gimp_file_tool`); agentic tool is `agentic_gimp_workflow`
+- Tool counts: 29 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic)
+- `gimp_system_tool` version output and both health endpoints report the real package and FastMCP versions
+- `gimp_system_tool` `operation=tools` lists all 17 portmanteau tools (was 8)
+- Ruff and Biome errors; bare `pytest` now collects only `tests/`
+
+### Added
+- `tests/test_surface_consistency.py`: fails when docs or metadata name unregistered tools
+
+### Removed
+- Four dead scripts in `webapp/backend/tests` (`test_fastmcp.py`, `test_tools.py`, `test_tool_decorator.py`, `test_new_tools.py`) that import removed modules or contain no tests
+
 ## [Unreleased] — 2026-10-08
 
 ### Added
