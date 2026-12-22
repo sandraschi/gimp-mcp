@@ -77,8 +77,8 @@ class GimpBridgeWrapper:
             writer.write(payload)
             await writer.drain()
 
-            # Wait for response
-            data = await asyncio.wait_for(reader.read(16384), timeout=timeout)
+            # The bridge closes the connection after its answer
+            data = await asyncio.wait_for(reader.read(), timeout=timeout)
             writer.close()
             await writer.wait_closed()
 

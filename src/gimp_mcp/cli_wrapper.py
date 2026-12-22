@@ -87,6 +87,7 @@ class GimpCliWrapper:
         # Build command arguments
         cmd_args = [
             self.config.gimp_executable,
+            "-i",  # No interface: with one, GIMP refuses batch commands while another GIMP is open
             "-c",  # Console messages
             "-d",  # No data (faster startup)
             "-f",  # No fonts (faster startup)
@@ -127,6 +128,7 @@ class GimpCliWrapper:
             script_path = str(temp_script).replace("\\", "/")
             cmd_args = [
                 self.config.gimp_executable,
+                "-i",  # No interface: with one, GIMP refuses batch commands while another GIMP is open
                 "-c",  # Console messages
                 "-d",  # No data
                 "-f",  # No fonts

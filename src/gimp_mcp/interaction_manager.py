@@ -68,11 +68,12 @@ class GimpInteractionManager:
                 logger.info("Executing via GIMP Live Bridge")
                 result = await self.bridge.execute_live_python(python_content, timeout)
 
-                if "error" not in result:
-                    self._last_mode = "live"
-                    return f"LIVE_SUCCESS|{result.get('result', '')}"
-                else:
-                    logger.warning(f"Live Bridge execution failed, falling back: {result['error']}")
+                self._last_mode = "live"
+                if result.get("error"):
+                    # No headless retry: the code may have run, and headless GIMP has other images.
+                    logger.warning(f"Live Bridge execution failed: {result['error']}")
+                    return f"ERROR: Live Bridge: {result['error']}"
+                return f"LIVE_SUCCESS|{result.get('stdout') or result.get('result', '')}"
 
         # Fallback to Headless Mode
         if self.cli and self.cli.is_available():
