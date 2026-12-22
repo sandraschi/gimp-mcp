@@ -298,8 +298,8 @@ gimp_pdb_tool("gimp-version", [])
 # Feather a selection
 gimp_pdb_tool("gimp-selection-feather", [image_id, 5.0])
 
-# Apply Gaussian blur
-gimp_pdb_tool("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])
+# Invert the top layer of a file
+gimp_pdb_tool("gimp-drawable-invert", ["$layer", False], input_path="in.png", output_path="out.png")
 
 # Set a text layer font
 gimp_pdb_tool("gimp-text-layer-set-font", [layer_id, "Arial"])`}

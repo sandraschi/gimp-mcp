@@ -119,19 +119,19 @@ gimp_analysis_tool(operation="quality", input_path="/path/to/photo.jpg")
 gimp_analysis_tool(operation="compare", input_path="/path/to/original.jpg", compare_path="/path/to/edited.jpg")
 ```
 
-### Tutorial 7: G'MIC Filters
+### Tutorial 7: GEGL Filters
 
-G'MIC provides over 500 filters through a single integration point:
+GEGL provides over 150 operations. G'MIC filters cannot be applied (`not_implemented`), because GIMP 3 has no G'MIC procedure:
 
 ```python
-# List all filter categories
-gimp_gmic_tool(operation="list_categories")
+# List all operations
+gimp_gegl_tool(operation="list_ops")
 
-# Apply a specific filter with raw command
-gimp_gmic_tool(operation="apply", filter_command="-fx_meteor")
+# Apply an operation with its default settings
+gimp_gegl_tool(operation="apply", operation_name="oilify", input_path="/path/to/photo.png", output_path="/path/to/oil.png")
 
-# Apply a named filter with parameters
-gimp_gmic_tool(operation="apply_named", filter_name="blur_gaussian", filter_params={"radius": 10})
+# Apply an operation with settings
+gimp_gegl_tool(operation="apply", operation_name="gaussian-blur", config_string='{"std-dev-x": 10, "std-dev-y": 10}', input_path="/path/to/photo.png", output_path="/path/to/blurred.png")
 ```
 
 ### Tutorial 8: ICC Color Management
@@ -140,16 +140,16 @@ Professional color-managed workflows:
 
 ```python
 # Get current color profile info
-gimp_color_management_tool(operation="profile_info")
+gimp_color_management_tool(operation="profile_info", input_path="/path/to/photo.jpg")
 
 # Assign an ICC profile to an image
-gimp_color_management_tool(operation="assign_profile", profile_path="/path/to/sRGB.icc")
+gimp_color_management_tool(operation="assign_profile", profile_path="/path/to/sRGB.icc", input_path="/path/to/photo.jpg", output_path="/path/to/assigned.jpg")
 
 # Convert to another color space
-gimp_color_management_tool(operation="convert_profile", profile_path="/path/to/AdobeRGB.icc")
+gimp_color_management_tool(operation="convert_profile", profile_path="/path/to/AdobeRGB.icc", input_path="/path/to/photo.jpg", output_path="/path/to/converted.jpg")
 
-# Enable soft proofing
-gimp_color_management_tool(operation="soft_proofing", soft_proofing_enabled=True)
+# Set the simulation profile for soft proofing (switch the proof view on in GIMP)
+gimp_color_management_tool(operation="simulation_profile", profile_path="/path/to/printer.icc", input_path="/path/to/photo.xcf")
 ```
 
 ### Tutorial 9: PDB Direct Access
@@ -157,14 +157,14 @@ gimp_color_management_tool(operation="soft_proofing", soft_proofing_enabled=True
 For operations not covered by portmanteau tools, use the universal PDB escape hatch:
 
 ```python
-# Select all
-gimp_pdb_tool(procedure="gimp_selection_all")
+# Get the GIMP version
+gimp_pdb_tool(procedure="gimp-version")
 
-# Apply Gaussian blur via PDB
-gimp_pdb_tool(procedure="plug_in_gauss", args=[0, 1, 5.0, 5.0, 0])
+# Invert the top layer of a file
+gimp_pdb_tool(procedure="gimp-drawable-invert", args=["$layer", False], input_path="/path/to/photo.png", output_path="/path/to/inverted.png")
 
 # Get image dimensions
-gimp_pdb_tool(procedure="gimp_image_width", args=[image_id])
+gimp_pdb_tool(procedure="gimp-image-get-width", args=["$image"], input_path="/path/to/photo.png")
 ```
 
 ### Tutorial 10: Animation and GIF Export
@@ -288,26 +288,26 @@ Parameters: topic, level, cache_action
 
 ### gimp_pdb_tool
 Any GIMP PDB procedure by name
-Parameters: procedure (string), args (list)
+Parameters: procedure (string), args (list), input_path, output_path, overwrite
 
 ### gimp_gmic_tool
-Operations: list_categories, apply, apply_named, list_filters
+Operations: list_categories, list_filters (apply, apply_named: not_implemented)
 Parameters: filter_command, filter_name, filter_params
 
 ### gimp_gegl_tool
 Operations: list_ops, apply
-Parameters: operation_name, config_string
+Parameters: operation_name, config_string, input_path, output_path, image_id, layer_index, merge, overwrite
 
 ### gimp_color_management_tool
-Operations: profile_info, assign_profile, convert_profile, get_effective_profile, soft_proofing, simulation_profile, list_profiles
-Parameters: profile_path, soft_proofing_enabled
+Operations: profile_info, assign_profile, convert_profile, get_effective_profile, simulation_profile, list_profiles (soft_proofing: not_implemented)
+Parameters: profile_path, input_path, output_path, image_id, overwrite
 
 ### gimp_animation_tool
 Operations: list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count
 Parameters: frame_delay_ms, frame_index, loop_forever, dither
 
 ### gimp_workspace_tool
-Operations: list_images, current_image, undo, redo, undo_group, metadata, resolution, unit
+Operations: list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit (undo, redo, undo_count: not_implemented)
 Parameters: image_id, xresolution, yresolution, unit
 
 ### gimp_channel_tool
@@ -315,7 +315,7 @@ Operations: create, delete, list, set_color, set_opacity, set_show_masked, dupli
 Parameters: channel_name, width, height, color, opacity
 
 ### gimp_paths_tool
-Operations: create, delete, list, stroke, import_svg, export_svg, set_name, get_points
+Operations: delete, list, stroke, import_svg, export_svg, set_name, get_points (create: not_implemented)
 Parameters: svg_path, path_name, new_name
 
 ### gimp_parasites_tool

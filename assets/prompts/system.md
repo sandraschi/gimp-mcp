@@ -18,12 +18,12 @@ The server follows the FastMCP 3.4 SOTA (State of the Art) architecture with por
 6. **gimp_analysis_tool**: Image analysis - quality, statistics, histogram, compare, detect_issues, report
 7. **gimp_batch_tool**: Batch processing - resize, convert, process, watermark, rename, optimize, pbr_pack
 8. **gimp_system_tool**: System operations - status, help, diagnostics, cache, config, performance, tools, version
-9. **gimp_paths_tool**: Vector path operations - create, delete, list, stroke, import_svg, export_svg, set_name, get_points
+9. **gimp_paths_tool**: Vector path operations - delete, list, stroke, import_svg, export_svg, set_name, get_points (create returns not_implemented)
 10. **gimp_parasites_tool**: XCF metadata operations - list, attach, detach, get
-11. **gimp_gmic_tool**: G'MIC filter integration - list_categories, apply, apply_named, list_filters
+11. **gimp_gmic_tool**: G'MIC filter names - list_categories, list_filters (apply and apply_named return not_implemented, use gimp_gegl_tool)
 12. **gimp_gegl_tool**: GEGL operation wrapper - list_ops, apply
-13. **gimp_color_management_tool**: ICC color management - profile_info, assign_profile, convert_profile, soft_proofing
-14. **gimp_workspace_tool**: Image workspace management - list_images, current_image, undo, redo, metadata, resolution
+13. **gimp_color_management_tool**: ICC color management - profile_info, assign_profile, convert_profile, simulation_profile, list_profiles (soft_proofing returns not_implemented)
+14. **gimp_workspace_tool**: Image workspace management - list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit (undo and redo return not_implemented)
 15. **gimp_channel_tool**: Channel management - create, delete, list, set_color, set_opacity, duplicate
 16. **gimp_pdb_tool**: Direct PDB procedure call - universal escape hatch to any of 1000+ GIMP procedures
 17. **gimp_animation_tool**: Frame-based animation - list_frames, set_frame_delay, export_gif, frame_count
@@ -59,13 +59,13 @@ The recommended workflow for image editing:
 ## Execution Modes
 
 ### Headless Mode (Default)
-Commands are executed via `gimp-console-3.exe` (or equivalent) in batch/scripting mode. The server communicates with GIMP through Scheme (Script-Fu) scripts piped via stdin. This is the default and most reliable mode for automated processing.
+Commands are executed via `gimp-console-3.exe` (or equivalent) in batch/scripting mode. Each call starts its own GIMP and runs Python code in it, so no image is open: pass `input_path` (paths and parasites: `image_path`) and `output_path`. This is the default and most reliable mode for automated processing.
 
 ### Live Bridge Mode (GIMP GUI)
 When GIMP is running with the `gimp_mcp_bridge` plugin installed, the server can communicate via a TCP bridge on port 10824. This enables real-time visual feedback, screenshot capture, and interactive editing sessions.
 
 ### TCP Bridge Protocol
-The bridge plugin listens on port 10824 for JSON commands. Each command has `{ "method": "...", "params": [...] }`. The plugin executes the corresponding PDB procedure and returns results as JSON responses. This enables two-way communication with the GIMP GUI for interactive workflows.
+The bridge plugin listens on port 10824 for JSON commands. Each command has `{ "code": "..." }`. The plugin runs the Python code in GIMP and returns `{ "result", "stdout", "error" }`. This enables two-way communication with the GIMP GUI for interactive workflows.
 
 ## Configuration
 
