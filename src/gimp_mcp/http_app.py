@@ -24,7 +24,7 @@ from starlette.responses import JSONResponse, Response
 from . import __version__
 from .config import GimpConfig
 from .server import GimpMcpServer
-from .sota_registration import get_sota_feature_manifest
+from .sota_registration import _fastmcp_version, get_sota_feature_manifest
 from .utils.telemetry import (
     init_metrics,
     install_tool_call_wrapper,
@@ -106,7 +106,7 @@ async def _api_health(_request: Request) -> Response:
             "status": "healthy",
             "server_name": "gimp-mcp",
             "version": __version__,
-            "fastmcp": "3.2",
+            "fastmcp": _fastmcp_version(),
             "sota": get_sota_feature_manifest(),
             "stack": "GimpMcpServer (plugin tools); use `gimp-mcp` CLI for portmanteau + agentic",
         }

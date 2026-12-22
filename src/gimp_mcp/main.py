@@ -37,6 +37,8 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from . import __version__
+
 # Import agentic workflow tools
 from .agentic import register_agentic_tools
 from .cli_wrapper import GimpCliWrapper
@@ -46,7 +48,7 @@ from .interaction_manager import GimpInteractionManager
 from .logging_config import (
     setup_logging,
 )
-from .sota_registration import get_sota_feature_manifest
+from .sota_registration import _fastmcp_version, get_sota_feature_manifest
 
 # Import portmanteau tools (v3.0.0 architecture)
 from .tools import (
@@ -103,7 +105,7 @@ class GimpMCPServer:
         # Initialize FastMCP 3.2 SOTA instance
         self.mcp = FastMCP(
             name="gimp-mcp",
-            version="4.6.0",
+            version=__version__,
             lifespan=_gimp_mcp_lifespan,
             instructions="""You are GIMP MCP Server - FastMCP 3.2 SOTA for professional image editing with GIMP.
 
@@ -249,7 +251,7 @@ Each portmanteau tool handles multiple related operations through an 'operation'
             bool: True if initialization successful, False if critical failure
         """
         try:
-            logger.info("Starting GIMP MCP Server v3.0.0 (Portmanteau Architecture)...")
+            logger.info(f"Starting GIMP MCP Server v{__version__} (Portmanteau Architecture)...")
 
             # Validate configuration first
             if not self._validate_configuration():
@@ -1048,8 +1050,8 @@ Each portmanteau tool handles multiple related operations through an 'operation'
                     "max_concurrent_processes": server.config.max_concurrent_processes,
                 },
                 "server_name": "gimp-mcp",
-                "version": "4.0.0",
-                "fastmcp": "3.2",
+                "version": __version__,
+                "fastmcp": _fastmcp_version(),
                 "sota": get_sota_feature_manifest(),
             }
             return JSONResponse(payload)

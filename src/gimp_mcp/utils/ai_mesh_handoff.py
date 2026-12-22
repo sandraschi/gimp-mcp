@@ -49,8 +49,8 @@ def build_ai_mesh_handoff(*, goal: str = "", texture_issues: list[str] | None = 
         )
 
     refine_steps = [
-        "Run gimp_validation audit_texture (or audit_pbr_pack) on exported maps.",
-        "Fix with gimp_batch pbr_pack to normalize size and rename slots.",
+        "Run gimp_validation_tool audit_texture (or audit_pbr_pack) on exported maps.",
+        "Fix with gimp_batch_tool pbr_pack to normalize size and rename slots.",
         "Re-run gimp_vision_refine validate_folder until issue_count is 0.",
         "Push via gimp_import push_unity or stage for fleet pipeline.",
     ]

@@ -19,14 +19,14 @@ def register_all_prompts(mcp: FastMCP) -> None:
 
 **Goal:** {goal}
 
-**Use the portmanteau tools** (`gimp_file`, `gimp_transform`, `gimp_color`, `gimp_filter`, `gimp_layer`, `gimp_analysis`, `gimp_batch`, `gimp_system`):
-1. **Ingest**: `gimp_file` - validate paths, load, inspect metadata (`operation=info` / `validate`).
-2. **Geometry**: `gimp_transform` - resize/crop to target dimensions; keep backups via separate output paths.
-3. **Color**: `gimp_color` - levels / brightness_contrast before heavy filters.
-4. **Creative**: `gimp_filter` - blur/sharpen/artistic as needed.
-5. **Layers**: `gimp_layer` - non-destructive edits where possible; merge when final.
-6. **QC**: `gimp_analysis` - histogram / quality before export.
-7. **Ship**: `gimp_file` - convert to delivery format; `gimp_batch` for folders.
+**Use the portmanteau tools** (`gimp_file_tool`, `gimp_transform_tool`, `gimp_color_tool`, `gimp_filter_tool`, `gimp_layer_tool`, `gimp_analysis_tool`, `gimp_batch_tool`, `gimp_system_tool`):
+1. **Ingest**: `gimp_file_tool` - validate paths, load, inspect metadata (`operation=info` / `validate`).
+2. **Geometry**: `gimp_transform_tool` - resize/crop to target dimensions; keep backups via separate output paths.
+3. **Color**: `gimp_color_tool` - levels / brightness_contrast before heavy filters.
+4. **Creative**: `gimp_filter_tool` - blur/sharpen/artistic as needed.
+5. **Layers**: `gimp_layer_tool` - non-destructive edits where possible; merge when final.
+6. **QC**: `gimp_analysis_tool` - histogram / quality before export.
+7. **Ship**: `gimp_file_tool` - convert to delivery format; `gimp_batch_tool` for folders.
 
 **Safety:** Stay within configured allowed directories; never overwrite sources without a new path.
 """
@@ -42,12 +42,12 @@ def register_all_prompts(mcp: FastMCP) -> None:
 
 **Inputs:** pattern `{input_glob}` → **Output format:** `{output_format}`
 
-1. List files under an allowed directory (host file tools or `gimp_system` diagnostics).
-2. `gimp_batch` - `operation=resize` or `convert` with explicit `input_directory` / `output_directory`.
-3. Spot-check with `gimp_analysis` on 1-2 samples.
+1. List files under an allowed directory (host file tools or `gimp_system_tool` diagnostics).
+2. `gimp_batch_tool` - `operation=resize` or `convert` with explicit `input_directory` / `output_directory`.
+3. Spot-check with `gimp_analysis_tool` on 1-2 samples.
 4. Verify disk space and paths before large runs.
 
-Use `gimp_system` `operation=help` if operation names are unclear.
+Use `gimp_system_tool` `operation=help` if operation names are unclear.
 """
 
     @mcp.prompt(
@@ -60,11 +60,11 @@ Use `gimp_system` `operation=help` if operation names are unclear.
 ### Color grading pass - mood: **{mood}**
 
 Recommended order on a flattened or duplicate layer:
-1. `gimp_color` `brightness_contrast` - small moves.
-2. `gimp_color` `levels` or `curves` - set black/white points.
-3. `gimp_color` `hue_saturation` - separate hue vs saturation.
-4. Optional `gimp_filter` `sharpen` - mild, after resize.
-5. Export with `gimp_file` `convert` - embed profile if required.
+1. `gimp_color_tool` `brightness_contrast` - small moves.
+2. `gimp_color_tool` `levels` or `curves` - set black/white points.
+3. `gimp_color_tool` `hue_saturation` - separate hue vs saturation.
+4. Optional `gimp_filter_tool` `sharpen` - mild, after resize.
+5. Export with `gimp_file_tool` `convert` - embed profile if required.
 
 If sampling is available, ask the model for a short rationale before destructive merges.
 """
@@ -78,7 +78,7 @@ If sampling is available, ask the model for a short rationale before destructive
         return """
 ### Agentic workflows & sampling (FastMCP 3.2)
 
-- **Sampling** (`ctx.sample` / `gimp_agentic_workflow`): Use when the host supports MCP sampling and you want the **server-side model** to plan or explain the next GIMP steps in one turn.
+- **Sampling** (`ctx.sample` / `agentic_gimp_workflow`): Use when the host supports MCP sampling and you want the **server-side model** to plan or explain the next GIMP steps in one turn.
 - **Tool loops**: Use portmanteau tools directly when the **client LLM** already orchestrates the sequence.
 - **Prefab tools** (`gimp_capabilities_card`): Rich cards in hosts that render MCP app UI.
 - **Skills**: Read `skill://gimp-expert/SKILL.md` for full conventions.

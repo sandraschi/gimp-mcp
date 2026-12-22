@@ -10,10 +10,13 @@ import os
 import platform
 import sys
 import time
+from importlib.metadata import version as pkg_version
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+
+from gimp_mcp import __version__
 
 
 class SystemResult(BaseModel):
@@ -225,24 +228,24 @@ def _get_help(topic: str | None, level: str) -> dict[str, Any]:
         "overview": {
             "basic": "GIMP MCP Server provides image editing capabilities through MCP protocol.",
             "intermediate": """
-GIMP MCP Server v3.0.0 - Portmanteau Architecture
+GIMP MCP Server - Portmanteau Architecture
 
-This server exposes GIMP's image editing capabilities through 8 consolidated tools:
-- gimp_file: Load, save, convert images
-- gimp_transform: Resize, crop, rotate, flip
-- gimp_color: Brightness, contrast, levels, curves
-- gimp_filter: Blur, sharpen, noise, artistic effects
-- gimp_layer: Layer management (requires GIMP)
-- gimp_analysis: Quality analysis, statistics, comparison
-- gimp_batch: Batch processing multiple images
-- gimp_system: Server status, help, diagnostics
+This server exposes GIMP's image editing capabilities through 17 portmanteau tools. The most used:
+- gimp_file_tool: Load, save, convert images
+- gimp_transform_tool: Resize, crop, rotate, flip
+- gimp_color_tool: Brightness, contrast, levels, curves
+- gimp_filter_tool: Blur, sharpen, noise, artistic effects
+- gimp_layer_tool: Layer management (requires GIMP)
+- gimp_analysis_tool: Quality analysis, statistics, comparison
+- gimp_batch_tool: Batch processing multiple images
+- gimp_system_tool: Server status, help, diagnostics
             """,
             "advanced": "Full API documentation available at https://github.com/sandraschi/gimp-mcp",
         },
         "file": {
-            "basic": "Use gimp_file for loading, saving, and converting images.",
+            "basic": "Use gimp_file_tool for loading, saving, and converting images.",
             "intermediate": """
-gimp_file operations:
+gimp_file_tool operations:
 - load: Load image and get metadata
 - save: Save image with format options
 - convert: Convert between formats (PNG, JPG, WebP, TIFF)
@@ -252,9 +255,9 @@ gimp_file operations:
             """,
         },
         "transform": {
-            "basic": "Use gimp_transform for resizing, cropping, and rotating images.",
+            "basic": "Use gimp_transform_tool for resizing, cropping, and rotating images.",
             "intermediate": """
-gimp_transform operations:
+gimp_transform_tool operations:
 - resize: Change dimensions with aspect ratio control
 - crop: Extract rectangular region
 - rotate: Rotate by angle with fill options
@@ -264,9 +267,9 @@ gimp_transform operations:
             """,
         },
         "color": {
-            "basic": "Use gimp_color for color adjustments and corrections.",
+            "basic": "Use gimp_color_tool for color adjustments and corrections.",
             "intermediate": """
-gimp_color operations:
+gimp_color_tool operations:
 - brightness_contrast: Adjust brightness and contrast
 - levels: Tonal range adjustment
 - curves: Fine-tune with control points
@@ -279,9 +282,9 @@ gimp_color operations:
             """,
         },
         "filter": {
-            "basic": "Use gimp_filter for blur, sharpen, and artistic effects.",
+            "basic": "Use gimp_filter_tool for blur, sharpen, and artistic effects.",
             "intermediate": """
-gimp_filter operations:
+gimp_filter_tool operations:
 - blur: Gaussian, motion, zoom, pixelize
 - sharpen: Unsharp mask, high pass
 - noise: Add or reduce noise
@@ -293,9 +296,9 @@ gimp_filter operations:
             """,
         },
         "batch": {
-            "basic": "Use gimp_batch for processing multiple images at once.",
+            "basic": "Use gimp_batch_tool for processing multiple images at once.",
             "intermediate": """
-gimp_batch operations:
+gimp_batch_tool operations:
 - resize: Batch resize to dimensions
 - convert: Batch format conversion
 - process: Apply chain of operations
@@ -305,9 +308,9 @@ gimp_batch operations:
             """,
         },
         "analysis": {
-            "basic": "Use gimp_analysis for image quality assessment and statistics.",
+            "basic": "Use gimp_analysis_tool for image quality assessment and statistics.",
             "intermediate": """
-gimp_analysis operations:
+gimp_analysis_tool operations:
 - quality: Sharpness, noise, exposure analysis
 - statistics: Mean, std, histogram
 - histogram: Per-channel histogram data
@@ -603,7 +606,7 @@ def _list_tools() -> dict[str, Any]:
     """List available tools."""
     tools = [
         {
-            "name": "gimp_file",
+            "name": "gimp_file_tool",
             "description": "File operations: load, save, convert, info, validate",
             "operations": [
                 "load",
@@ -615,7 +618,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_transform",
+            "name": "gimp_transform_tool",
             "description": "Geometric transforms: resize, crop, rotate, flip, scale",
             "operations": [
                 "resize",
@@ -628,7 +631,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_color",
+            "name": "gimp_color_tool",
             "description": "Color adjustments: brightness, contrast, levels, curves, HSL",
             "operations": [
                 "brightness_contrast",
@@ -646,7 +649,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_filter",
+            "name": "gimp_filter_tool",
             "description": "Filters: blur, sharpen, noise, edge detection, artistic effects",
             "operations": [
                 "blur",
@@ -660,7 +663,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_layer",
+            "name": "gimp_layer_tool",
             "description": "Layer management: create, duplicate, merge, flatten (requires GIMP)",
             "operations": [
                 "create",
@@ -674,7 +677,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_analysis",
+            "name": "gimp_analysis_tool",
             "description": "Image analysis: quality, statistics, histogram, compare",
             "operations": [
                 "quality",
@@ -687,7 +690,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_batch",
+            "name": "gimp_batch_tool",
             "description": "Batch processing: resize, convert, watermark, optimize",
             "operations": [
                 "resize",
@@ -699,7 +702,7 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
         {
-            "name": "gimp_system",
+            "name": "gimp_system_tool",
             "description": "System: status, help, diagnostics, cache, config",
             "operations": [
                 "status",
@@ -713,6 +716,11 @@ def _list_tools() -> dict[str, Any]:
             ],
         },
     ]
+
+    from . import PORTMANTEAU_TOOLS
+
+    listed = {t["name"] for t in tools}
+    tools += [{"name": t["name"], "description": t.get("description", t["category"]), "operations": t["operations"]} for t in PORTMANTEAU_TOOLS if t["name"] not in listed]
 
     return SystemResult(
         success=True,
@@ -731,11 +739,11 @@ def _get_version() -> dict[str, Any]:
     return SystemResult(
         success=True,
         operation="version",
-        message="GIMP MCP Server v3.0.0",
+        message=f"GIMP MCP Server v{__version__}",
         data={
-            "server_version": "3.0.0",
+            "server_version": __version__,
             "architecture": "portmanteau",
-            "fastmcp_version": "2.13+",
+            "fastmcp_version": pkg_version("fastmcp"),
             "python_version": platform.python_version(),
             "platform": platform.system(),
         },

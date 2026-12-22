@@ -29,8 +29,8 @@ async def describe_execution_mode(
             "bridge_host": cfg.bridge_host,
             "live_capabilities": [
                 "Real-time PDB/Python-Fu in open GIMP documents",
-                "gimp_render capture_active for agent vision loops",
-                "gimp_workspace list_images / undo on live canvas",
+                "gimp_render_tool capture_active for agent vision loops",
+                "gimp_workspace_tool list_images / undo on live canvas",
                 "Interactive filter preview before batch export",
             ],
             "headless_note": "Batch folder jobs still route through gimp-console when bridge is offline.",
@@ -47,10 +47,10 @@ async def describe_execution_mode(
         "bridge_host": cfg.bridge_host,
         "headless_available": headless_ok,
         "available_capabilities": [
-            "gimp_file / gimp_batch disk pipelines via gimp-console",
+            "gimp_file_tool / gimp_batch_tool disk pipelines via gimp-console",
             "PIL-backed save/convert when GIMP GUI is closed",
             "Script-Fu batch through CLI wrapper",
             "Fleet HTTP webapp on :10773",
         ],
-        "live_gui_hint": ("Open GIMP, run Filters > Development > MCP > Start MCP Bridge, then gimp_bridge operation=execution_mode should report hands_in."),
+        "live_gui_hint": ("Open GIMP, run Filters > Development > MCP > Start MCP Bridge, then gimp_bridge_tool operation=execution_mode should report hands_in."),
     }

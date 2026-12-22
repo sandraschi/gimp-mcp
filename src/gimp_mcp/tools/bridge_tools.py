@@ -178,7 +178,7 @@ async def gimp_bridge(
             return {
                 "success": False,
                 "error": "GIMP Live Bridge required for list_open_images",
-                "hint": "Start MCP Bridge in GIMP or use gimp_file on disk paths",
+                "hint": "Start MCP Bridge in GIMP or use gimp_file_tool on disk paths",
             }
 
         summary_path = Path(tempfile.gettempdir()) / "gimp_mcp_open_images.json"
@@ -317,7 +317,7 @@ async def gimp_render(
         return {
             "success": False,
             "error": "GIMP Live Bridge required for capture_active",
-            "hint": "Start MCP Bridge in GIMP or export via gimp_file on disk paths",
+            "hint": "Start MCP Bridge in GIMP or export via gimp_file_tool on disk paths",
         }
 
     code = _capture_active_python(str(path))

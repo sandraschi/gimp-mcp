@@ -63,13 +63,13 @@ __all__ = [
 # Tool metadata for discovery
 PORTMANTEAU_TOOLS = [
     {
-        "name": "gimp_file",
+        "name": "gimp_file_tool",
         "function": gimp_file,
         "category": "file_operations",
         "operations": ["load", "save", "convert", "info", "validate", "list_formats"],
     },
     {
-        "name": "gimp_transform",
+        "name": "gimp_transform_tool",
         "function": gimp_transform,
         "category": "transforms",
         "operations": [
@@ -83,7 +83,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_color",
+        "name": "gimp_color_tool",
         "function": gimp_color,
         "category": "color_adjustments",
         "operations": [
@@ -102,7 +102,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_filter",
+        "name": "gimp_filter_tool",
         "function": gimp_filter,
         "category": "filters",
         "operations": [
@@ -117,7 +117,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_layer",
+        "name": "gimp_layer_tool",
         "function": gimp_layer,
         "category": "layer_management",
         "operations": [
@@ -132,7 +132,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_analysis",
+        "name": "gimp_analysis_tool",
         "function": gimp_analysis,
         "category": "image_analysis",
         "operations": [
@@ -147,7 +147,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_batch",
+        "name": "gimp_batch_tool",
         "function": gimp_batch,
         "category": "batch_processing",
         "operations": [
@@ -160,7 +160,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_system",
+        "name": "gimp_system_tool",
         "function": gimp_system,
         "category": "system",
         "operations": [
@@ -175,14 +175,14 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_pdb",
+        "name": "gimp_pdb_tool",
         "function": gimp_pdb,
         "category": "pdb_proxy",
         "operations": ["pdb_call"],
         "description": "Generic GIMP PDB proxy - calls any procedure by name. Universal escape hatch to the full ~1000-procedure PDB.",
     },
     {
-        "name": "gimp_workspace",
+        "name": "gimp_workspace_tool",
         "function": gimp_workspace,
         "category": "workspace",
         "operations": [
@@ -199,7 +199,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_channel",
+        "name": "gimp_channel_tool",
         "function": gimp_channel,
         "category": "channel_management",
         "operations": [
@@ -214,7 +214,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_animation",
+        "name": "gimp_animation_tool",
         "function": gimp_animation,
         "category": "animation",
         "operations": [
@@ -226,7 +226,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_paths",
+        "name": "gimp_paths_tool",
         "function": gimp_paths,
         "category": "vector_paths",
         "operations": [
@@ -241,7 +241,7 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_parasites",
+        "name": "gimp_parasites_tool",
         "function": gimp_parasites,
         "category": "xcf_parasites",
         "operations": [
@@ -257,21 +257,21 @@ PORTMANTEAU_TOOLS = [
         ],
     },
     {
-        "name": "gimp_gmic",
+        "name": "gimp_gmic_tool",
         "function": gimp_gmic,
         "category": "gmic_filters",
         "operations": ["list_categories", "apply", "apply_named", "list_filters"],
         "description": "G'MIC filter integration - 500+ filters via plug-in-gmic PDB procedure.",
     },
     {
-        "name": "gimp_gegl",
+        "name": "gimp_gegl_tool",
         "function": gimp_gegl,
         "category": "gegl_operations",
         "operations": ["list_ops", "apply"],
         "description": "GEGL operation wrapper - GIMP 3 non-destructive editing engine.",
     },
     {
-        "name": "gimp_color_management",
+        "name": "gimp_color_management_tool",
         "function": gimp_color_management,
         "category": "color_management",
         "operations": [

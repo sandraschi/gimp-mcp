@@ -49,7 +49,7 @@ async def build_texture_review_bundle(
         f"Review {len(entries)} texture(s) for fleet handoff to {target_platform}. "
         f"Goal: {goal or 'Ensure textures are power-of-two, within size limits, and ready for Unity import.'} "
         f"Found {issue_count} validation issue(s). "
-        "Suggest GIMP batch fixes (resize, convert PNG, alpha) then re-run gimp_vision_refine."
+        "Suggest GIMP batch fixes (resize, convert PNG, alpha) then re-run gimp_vision_refine_tool."
     )
 
     return {
@@ -95,7 +95,7 @@ async def gimp_vision_refine(
                 f"Texture audit for {input_path}. "
                 f"Passed={audit.get('data', {}).get('passed', False)}. "
                 f"Issues: {audit.get('issues', [])}. "
-                "Apply gimp_batch resize/convert if needed, then push via gimp_import push_unity."
+                "Apply gimp_batch_tool resize/convert if needed, then push via gimp_import_tool push_unity."
             ),
         }
 
@@ -146,7 +146,7 @@ async def gimp_vision_refine(
             "agent_prompt": (
                 f"Texture refine loop for {input_dir}: {len(issues)} issue(s). "
                 f"Backends configured: {handoff['backends_configured']}. "
-                "Follow ai_handoff.refine_loop steps; use gimp_batch pbr_pack then re-validate."
+                "Follow ai_handoff.refine_loop steps; use gimp_batch_tool pbr_pack then re-validate."
             ),
         }
 

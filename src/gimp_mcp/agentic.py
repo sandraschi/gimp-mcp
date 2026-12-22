@@ -182,10 +182,10 @@ def register_agentic_tools(mcp_instance=None):
                 "quality_metrics": quality_metrics,
                 "file_size_mb": round(os.path.getsize(enhanced_image_path) / (1024 * 1024), 2),
                 "next_steps": [
-                    "Use gimp_color tool for further color adjustments",
-                    "Apply gimp_filter for artistic effects",
-                    "Use gimp_layer to add text or overlays",
-                    "Export with gimp_file in different formats",
+                    "Use gimp_color_tool for further color adjustments",
+                    "Apply gimp_filter_tool for artistic effects",
+                    "Use gimp_layer_tool to add text or overlays",
+                    "Export with gimp_file_tool in different formats",
                 ],
             }
 
@@ -350,11 +350,11 @@ def register_agentic_tools(mcp_instance=None):
                     "Process images in batches",
                 ],
                 "next_steps": [
-                    "Use 'gimp_file' to load and save images",
-                    "Use 'gimp_color' to adjust brightness and colors",
-                    "Use 'gimp_filter' to apply artistic effects",
-                    "Use 'gimp_layer' to manage image layers",
-                    "Use 'gimp_batch' for processing multiple images",
+                    "Use 'gimp_file_tool' to load and save images",
+                    "Use 'gimp_color_tool' to adjust brightness and colors",
+                    "Use 'gimp_filter_tool' to apply artistic effects",
+                    "Use 'gimp_layer_tool' to manage image layers",
+                    "Use 'gimp_batch_tool' for processing multiple images",
                 ],
             }
 
