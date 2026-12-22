@@ -17,7 +17,7 @@ Agent Lab tools take an `operation` param and return
 | `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | mixed |
 | `gimp_workspace_tool` | list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit; `undo`, `redo` and `undo_count` return `not_implemented` | mixed |
 | `gimp_channel_tool` | create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info | MUTATING |
-| `gimp_animation_tool` | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count | MUTATING |
+| `gimp_animation_tool` | list_frames, frame_count, set_frame_delay (XCF and GIF), export_gif, optimize_for_gif | MUTATING |
 | `gimp_paths_tool` | delete, list, stroke, import_svg, export_svg, set_name, get_points; `create` returns `not_implemented` | MUTATING |
 | `gimp_parasites_tool` | list, attach, detach, get (image/drawable XCF metadata), get_animation_delay | MUTATING |
 | `gimp_gmic_tool` | list_categories, list_filters (names only); `apply` and `apply_named` return `not_implemented` | MUTATING |
@@ -43,7 +43,7 @@ Agent Lab tools take an `operation` param and return
 ## Tools that run inside GIMP
 
 The gegl, pdb, channel, paths, parasites, color management and workspace tools,
-and most layer operations, run Python code in GIMP 3.2. `gimp_ops.py` holds that
+most layer operations, and the animation tool (see below) run Python code in GIMP 3.2. `gimp_ops.py` holds that
 code. There are two ways to run it:
 
 - **Headless**: every call starts its own GIMP (about 5 to 12 seconds, about 40
@@ -54,7 +54,7 @@ code. There are two ways to run it:
 
 Image files:
 
-- `input_path` (paths and parasites: `image_path`) is the file to work on.
+- `input_path` (paths, parasites and animation: `image_path`) is the file to work on.
 - `output_path` is where the result goes. Without it an XCF file is updated in
   place; other formats need it. Set `overwrite` to replace another existing file.
 - Channels, paths, parasites and the simulation profile are only stored in XCF.
@@ -69,6 +69,31 @@ file:
 gimp_pdb_tool("gimp-image-get-width", ["$image"], input_path="photo.png")
 gimp_pdb_tool("gimp-drawable-invert", ["$layer", False], input_path="photo.png", output_path="inverted.png")
 gimp_gegl_tool("apply", "gaussian-blur", '{"std-dev-x": 5, "std-dev-y": 5}', input_path="photo.png", output_path="blurred.png")
+```
+
+### Animations
+
+In an XCF file each layer is a frame. Frame 0 is the bottom layer, and the delay
+is part of the layer name, such as `Frame 1 (100ms)`. GIMP also reads
+`(replace)` and `(combine)` in the name: whether a frame replaces the one before
+it or is drawn over it.
+
+- `list_frames` and `frame_count` need GIMP for XCF files only.
+- `set_frame_delay` changes `frame_index`, or all frames without it. An XCF file
+  is updated in place unless `output_path` is given. A GIF needs `output_path`
+  (the same path with `overwrite` replaces it). Only the delays in the GIF
+  change, in steps of 10 ms, and GIMP is not needed. Other formats are refused.
+- `export_gif` and `optimize_for_gif` always need GIMP and accept every file it
+  can load. `frame_delay_ms` is the delay of frames that have none.
+  `export_gif` plays once with `loop_forever=False`.
+- A GIF has up to 255 colors here and no partial transparency: layer opacity and
+  blend modes are ignored. Hidden layers are exported too, a layer group becomes
+  one frame.
+
+```python
+gimp_animation_tool("set_frame_delay", "walk.xcf", frame_delay_ms=80, frame_index=2)
+gimp_animation_tool("export_gif", "walk.xcf", output_path="walk.gif", frame_delay_ms=120)
+gimp_animation_tool("set_frame_delay", "walk.gif", output_path="slow.gif", frame_delay_ms=300)
 ```
 
 ### Not possible in GIMP 3.2

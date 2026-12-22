@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageSequence
 
 import gimp_mcp
 from gimp_mcp.bridge_wrapper import GimpBridgeWrapper
@@ -40,7 +40,8 @@ def bridge():
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     code = f"ns = {{'__name__': 'bridge'}}; exec(open({BRIDGE.as_posix()!r}, encoding='utf-8').read(), ns); ns['serve'](ns['open_listener']({port}))"
-    args = [GIMP, "-c", "-d", "-f", "-s", "--batch-interpreter", "python-fu-eval", "-b", code, "--quit"]
+    # -i: with an interface, GIMP refuses batch commands while another GIMP is open.
+    args = [GIMP, "-i", "-c", "-d", "-f", "-s", "--batch-interpreter", "python-fu-eval", "-b", code, "--quit"]
     process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     client = GimpBridgeWrapper(GimpConfig(bridge_port=port))
     deadline = time.time() + 110
@@ -391,6 +392,118 @@ def test_animation_delay_of_an_xcf(ok, xcf):
     ok("gimp_layer_tool", "rename", input_path=xcf, output_path=xcf, overwrite=True, layer_index=1, layer_name="Frame 1 (250ms)")
     data = ok("gimp_parasites_tool", "get_animation_delay", image_path=xcf)
     assert (data["frame_delay_ms"], data["delays_ms"]) == (250, [250, None])
+
+
+# --- Animation ---
+
+
+def gif_frames(path):
+    """(delay, RGB of a pixel at the left, RGB of a pixel at the right) per frame, and the loop count."""
+    with Image.open(path) as img:
+        frames = [(f.info.get("duration"), f.convert("RGB").getpixel((5, 5)), f.convert("RGB").getpixel((35, 5))) for f in ImageSequence.Iterator(img)]
+        return frames, img.info.get("loop")
+
+
+@pytest.fixture
+def animation(ok, png, tmp_path):
+    """An XCF with three frames: red and blue halves, lime (70 ms), white."""
+    path = str(tmp_path / "anim.xcf")
+    ok("gimp_layer_tool", "create", input_path=png, output_path=path, layer_name="Second (70ms) (replace)", fill_color="white")
+    ok("gimp_gegl_tool", "apply", operation_name="gegl:color-overlay", config_string='{"value": "#00ff00"}', input_path=path, layer_index=0, merge=True)
+    ok("gimp_layer_tool", "create", input_path=path, output_path=path, overwrite=True, layer_name="Third", fill_color="white")
+    return path
+
+
+def test_frames_of_an_xcf(ok, animation):
+    data = ok("gimp_animation_tool", "list_frames", image_path=animation)
+    assert data["frame_count"] == 3
+    assert [(f["index"], f["delay_ms"]) for f in data["frames"]] == [(0, None), (1, 70), (2, None)]
+    assert [f["name"] for f in data["frames"]][1:] == ["Second (70ms) (replace)", "Third"]
+    assert data["frames"][0]["size"] == [40, 30]
+    assert ok("gimp_animation_tool", "frame_count", image_path=animation)["frame_count"] == 3
+
+
+def test_set_frame_delay_in_an_xcf(ok, call, animation, tmp_path):
+    def frames(path=animation):
+        found = ok("gimp_animation_tool", "list_frames", image_path=path)["frames"]
+        return [f["delay_ms"] for f in found], [f["name"] for f in found][1:]
+
+    copy = str(tmp_path / "copy.xcf")
+    assert ok("gimp_animation_tool", "set_frame_delay", image_path=animation, output_path=copy, frame_delay_ms=30, frame_index=2)["delays_ms"] == [None, 70, 30]
+    assert frames(copy) == ([None, 70, 30], ["Second (70ms) (replace)", "Third (30ms)"])
+    assert frames() == ([None, 70, None], ["Second (70ms) (replace)", "Third"])
+    ok("gimp_animation_tool", "set_frame_delay", image_path=animation, frame_delay_ms=155)
+    assert frames() == ([155, 155, 155], ["Second (155ms) (replace)", "Third (155ms)"])
+    assert ok("gimp_parasites_tool", "get_animation_delay", image_path=animation)["delays_ms"] == [155, 155, 155]
+    error = call("gimp_animation_tool", "set_frame_delay", image_path=animation, frame_index=3)["error"]
+    assert "out of range: the animation has 3 frame(s)" in error
+
+
+@pytest.mark.parametrize("operation", ["export_gif", "optimize_for_gif"])
+def test_xcf_to_gif(ok, call, animation, tmp_path, operation):
+    out = str(tmp_path / "out.gif")
+    data = ok("gimp_animation_tool", operation, image_path=animation, output_path=out, frame_delay_ms=200)
+    assert (data["frame_count"], data["delays_ms"], data["output_size_bytes"]) == (3, [200, 70, 200], os.path.getsize(out))
+    lime, white = (0, 255, 0), (255, 255, 255)
+    assert gif_frames(out) == ([(200, RED, BLUE), (70, lime, lime), (200, white, white)], 0)
+    assert "Output file exists" in call("gimp_animation_tool", operation, image_path=animation, output_path=out)["error"]
+    # The source keeps its colors and layers.
+    assert ok("gimp_animation_tool", "frame_count", image_path=animation)["frame_count"] == 3
+
+
+def test_gif_that_plays_once(ok, animation, tmp_path):
+    out = str(tmp_path / "once.gif")
+    ok("gimp_animation_tool", "export_gif", image_path=animation, output_path=out, loop_forever=False)
+    assert gif_frames(out)[1] is None
+
+
+def test_a_layer_group_is_one_frame(ok, bridge, animation, tmp_path):
+    code = f"""
+from gi.repository import Gio
+file = Gio.File.new_for_path({animation!r})
+image = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, file)
+top = image.get_layers()[0]
+group = Gimp.GroupLayer.new(image, "Group (40ms)")
+image.insert_layer(group, None, 0)
+image.reorder_item(top, group, 0)
+Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, file, None)
+image.delete()
+"""
+    assert not asyncio.run(bridge.execute_live_python(code)).get("error")
+    frames = ok("gimp_animation_tool", "list_frames", image_path=animation)["frames"]
+    assert [(f["is_group"], f["delay_ms"]) for f in frames] == [(False, None), (False, 70), (True, 40)]
+    out = str(tmp_path / "out.gif")
+    ok("gimp_animation_tool", "export_gif", image_path=animation, output_path=out)
+    assert gif_frames(out)[0][2] == (40, (255, 255, 255), (255, 255, 255))
+
+
+def test_dither(ok, tmp_path):
+    source = tmp_path / "gradient.png"
+    Image.merge("RGB", [Image.linear_gradient("L"), Image.linear_gradient("L").rotate(90), Image.linear_gradient("L").rotate(180)]).save(source)
+    outs = [tmp_path / "dither.gif", tmp_path / "plain.gif"]
+    for out, dither in zip(outs, (True, False), strict=True):
+        ok("gimp_animation_tool", "export_gif", image_path=str(source), output_path=str(out), dither=dither)
+    assert outs[0].read_bytes() != outs[1].read_bytes()
+
+
+@pytest.mark.parametrize("ext", ["gif", "webp", "png"])
+def test_other_animations_to_gif(ok, tmp_path, ext):
+    source, out = tmp_path / f"in.{ext}", str(tmp_path / "out.gif")
+    frames = [Image.new("RGB", (40, 30), color) for color in (RED, BLUE, RED)]
+    frames[0].save(source, save_all=True, append_images=frames[1:], duration=[50, 70, 90])
+    ok("gimp_animation_tool", "export_gif", image_path=str(source), output_path=out)
+    found = gif_frames(out)[0]
+    assert [delay for delay, _, _ in found] == [50, 70, 90]
+    assert [max(range(3), key=left.__getitem__) for _, left, _ in found] == [0, 2, 0]
+
+
+def test_set_frame_delay_in_a_gif(ok, animation, tmp_path):
+    source, out = str(tmp_path / "a.gif"), str(tmp_path / "b.gif")
+    ok("gimp_animation_tool", "export_gif", image_path=animation, output_path=source)
+    ok("gimp_animation_tool", "set_frame_delay", image_path=source, output_path=out, frame_delay_ms=300, frame_index=0)
+    before, after = gif_frames(source), gif_frames(out)
+    assert [f[0] for f in after[0]] == [300, 70, 100]
+    assert ([f[1:] for f in after[0]], after[1]) == ([f[1:] for f in before[0]], before[1])
 
 
 # --- Prompt examples ---

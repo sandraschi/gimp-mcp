@@ -7,9 +7,10 @@ import re
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageSequence
 
 from gimp_mcp.tools import (
+    gimp_animation,
     gimp_channel,
     gimp_color_management,
     gimp_gegl,
@@ -170,3 +171,116 @@ def test_animation_delay_of_a_gif(files):
     data = run(gimp_parasites("get_animation_delay", str(gif)))["data"]
     assert (data["frame_delay_ms"], data["from_file"]) == (50, True)
     assert run(gimp_parasites("get_animation_delay", str(files / "in.png"), frame_delay_ms=30))["data"]["frame_delay_ms"] == 30
+
+
+# --- Animation ---
+
+
+@pytest.fixture
+def gif(files):
+    """Three frames of 50, 70 and 90 ms that play 3 times. The second one only covers a part."""
+    path = files / "anim.gif"
+    frames = [Image.new("RGB", (8, 6), color) for color in ("red", "red", "blue")]
+    frames[1].paste((0, 255, 0), (2, 2, 5, 5))
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=[50, 70, 90], loop=3)
+    return path
+
+
+def gif_frames(path):
+    with Image.open(path) as img:
+        return [(f.info.get("duration"), f.convert("RGB").tobytes()) for f in ImageSequence.Iterator(img)], img.info.get("loop")
+
+
+@pytest.mark.parametrize(("index", "delays"), [(None, [200, 200, 200]), (0, [200, 70, 90]), (1, [50, 200, 90]), (2, [50, 70, 200])])
+def test_set_frame_delay_keeps_the_frames_of_a_gif(gif, files, index, delays):
+    before, _ = gif_frames(gif)
+    out = files / "out.gif"
+    result = run(gimp_animation("set_frame_delay", str(gif), str(out), frame_delay_ms=200, frame_index=index))
+    assert result["success"], result
+    assert result["data"]["delays_ms"] == delays
+    after, loop = gif_frames(out)
+    assert [delay for delay, _ in after] == delays
+    assert [pixels for _, pixels in after] == [pixels for _, pixels in before]
+    assert loop == 3
+    assert gif_frames(gif)[0] == before
+
+
+def test_set_frame_delay_can_replace_the_gif(gif):
+    assert "output_path is required" in run(gimp_animation("set_frame_delay", str(gif)))["error"]
+    assert "Output file exists" in run(gimp_animation("set_frame_delay", str(gif), str(gif)))["error"]
+    assert run(gimp_animation("set_frame_delay", str(gif), str(gif), frame_delay_ms=30, overwrite=True))["success"]
+    assert [delay for delay, _ in gif_frames(gif)[0]] == [30, 30, 30]
+
+
+def test_set_frame_delay_of_a_gif_without_delays(files):
+    """GIF87a has no place for a delay, so the block that holds it is added."""
+    source, out = files / "old.gif", files / "out.gif"
+    Image.new("P", (4, 4)).save(source)
+    assert source.read_bytes().startswith(b"GIF87a")
+    result = run(gimp_animation("set_frame_delay", str(source), str(out), frame_delay_ms=125))
+    # GIF counts in steps of 10 ms.
+    assert result["data"]["delays_ms"] == [120]
+    assert out.read_bytes().startswith(b"GIF89a")
+    assert [delay for delay, _ in gif_frames(out)[0]] == [120]
+
+
+def test_set_frame_delay_errors(gif, files):
+    out = files / "o.gif"
+    broken = files / "broken.gif"
+    broken.write_bytes(gif.read_bytes()[:40])
+
+    def error(path, target=out, **params):
+        result = run(gimp_animation("set_frame_delay", str(path), str(target), **params))
+        assert not result["success"]
+        assert not target.exists()
+        return result["error"]
+
+    assert "out of range: the animation has 3 frame(s)" in error(gif, frame_index=3)
+    assert "out of range" in error(gif, frame_index=-1)
+    assert "frame_delay_ms" in error(gif, frame_delay_ms=-10)
+    assert "frame_delay_ms" in error(gif, frame_delay_ms=700000)
+    assert "GIF and XCF" in error(files / "in.png")
+    assert "GIF file" in error(gif, target=files / "o.webp")
+    assert "damaged" in error(broken)
+
+
+def test_frames_of_a_gif_are_read_without_gimp(gif):
+    data = run(gimp_animation("list_frames", str(gif)))["data"]
+    assert (data["frame_count"], [f["index"] for f in data["frames"]], [f["delay_ms"] for f in data["frames"]]) == (3, [0, 1, 2], [50, 70, 90])
+    assert run(gimp_animation("frame_count", str(gif)))["data"]["frame_count"] == 3
+    assert not run(gimp_animation("list_frames", str(gif.parent / "p.svg")))["success"]
+
+
+def test_animation_operations_that_use_gimp(gimp, gif, files):
+    xcf, out = str(files / "in.xcf"), str(files / "out.gif")
+    gimp.output = 'GIMP_RESULT:{"success": true, "result": {"frame_count": 2, "frames": []}}'
+    for op in ("list_frames", "frame_count", "set_frame_delay"):
+        assert run(gimp_animation(op, xcf, cli_wrapper=gimp))["success"]
+    for source in (xcf, str(gif)):
+        for op in ("optimize_for_gif", "export_gif"):
+            assert run(gimp_animation(op, source, out, cli_wrapper=gimp))["success"]
+    assert {name for name, _ in gimp.calls} <= OPS
+    # An XCF input is updated in place.
+    assert gimp.calls[2][1]["output_path"] == str(Path(xcf).resolve())
+    gimp.calls.clear()
+    for params in ({}, {"loop_forever": False}, {"loop_forever": False, "loop_count": 4}):
+        run(gimp_animation("export_gif", xcf, out, cli_wrapper=gimp, **params))
+    assert [(p["loop"], p["repeats"]) for _, p in gimp.calls] == [(True, 0), (False, 0), (False, 4)]
+
+
+def test_animation_output_rules(gimp, gif, files):
+    xcf = str(files / "in.xcf")
+
+    def error(*args, **params):
+        result = run(gimp_animation(*args, cli_wrapper=gimp, **params))
+        assert not result["success"]
+        return result["error"]
+
+    assert "output_path is required" in error("export_gif", xcf)
+    assert "Output file exists" in error("export_gif", xcf, str(gif))
+    assert "GIF file" in error("optimize_for_gif", xcf, str(files / "o.png"))
+    assert "must be an XCF" in error("set_frame_delay", xcf, str(files / "o.gif"))
+    assert "File not found" in error("list_frames", "missing.xcf")
+    assert "Unknown operation" in error("explode", xcf)
+    assert gimp.calls == []
+    assert run(gimp_animation("list_frames", xcf))["error"] == "No GIMP execution layer available"

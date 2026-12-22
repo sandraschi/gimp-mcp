@@ -447,12 +447,15 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_animation_tool(
         operation: Annotated[str, Field(description="Operation to execute: list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count.")],
-        image_path: Annotated[str, Field(description="Source image file path (XCF or layered image).")],
-        output_path: Annotated[str | None, Field(description="Destination path for export/optimize operations.")] = None,
-        frame_delay_ms: Annotated[int, Field(description="Frame delay in milliseconds.")] = 100,
-        frame_index: Annotated[int | None, Field(description="Frame index for set_frame_delay.")] = None,
-        loop_forever: Annotated[bool, Field(description="Loop animation forever on GIF export.")] = True,
+        image_path: Annotated[str, Field(description="Source file: XCF (each layer is a frame, the bottom one is frame 0), GIF or another animated image.")],
+        output_path: Annotated[
+            str | None, Field(description="File to save the result to. Required for the GIF exports and for set_frame_delay on a GIF; without it set_frame_delay updates an XCF in place.")
+        ] = None,
+        frame_delay_ms: Annotated[int, Field(description="set_frame_delay: the new delay in milliseconds (GIF stores steps of 10). GIF exports: delay of the frames that have none.")] = 100,
+        frame_index: Annotated[int | None, Field(description="set_frame_delay: frame to change, 0 = first. Default: all frames.")] = None,
+        loop_forever: Annotated[bool, Field(description="export_gif: loop forever. False plays the animation once.")] = True,
         dither: Annotated[bool, Field(description="Apply Floyd-Steinberg dithering on GIF export.")] = True,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Frame-based animation operations for GIMP.
 
@@ -474,6 +477,7 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             frame_index=frame_index,
             loop_forever=loop_forever,
             dither=dither,
+            overwrite=overwrite,
             cli_wrapper=executor,
             config=config,
         )

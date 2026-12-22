@@ -9,6 +9,11 @@
   - `gimp_channel_tool`, `gimp_paths_tool`, `gimp_parasites_tool`, `gimp_color_management_tool` and `gimp_workspace_tool` use the GIMP 3 API and save their changes
   - `gimp_layer_tool` keeps the other layers, blend modes and opacity when it edits an XCF file
   - `gimp_snapshot_tool` and the capture operation of `gimp_render_tool` no longer flatten the open image
+- `gimp_animation_tool`:
+  - `set_frame_delay` replaced an animated GIF with its first or selected frame. It now changes only the delays and keeps all frames, colors and the loop count
+  - All operations work on XCF files, where layers are frames; they failed on every XCF
+  - `export_gif` and `optimize_for_gif` failed on every file. GIMP now writes the GIF
+  - `loop_forever=False` plays the GIF once instead of forever
 - A headless call starts GIMP without its interface. It failed whenever another GIMP was open
 - Live Bridge: the plug-in serves until GIMP is closed and returns what the code printed. It ended as soon as it was started, and every call fell back to headless. Run `just bridge-install` to update the installed plug-in
 - PNG, JPEG, TIFF and WebP files saved by these tools keep the color profile of the image
@@ -37,6 +42,7 @@
 - The webapp backend registers the portmanteau tools; the stdio server registers the prompts, resources and capabilities card
 
 ### Changed
+- `gimp_animation_tool`: `set_frame_delay` on a GIF needs `output_path`, and existing output files are only replaced with the new `overwrite` parameter. The GIF exports need GIMP
 - What GIMP 3.2 cannot do returns `not_implemented`: undo, redo and undo count, soft proofing, G'MIC filters, creating an empty path, PDB arguments that are arrays of numbers
 - Demos rewritten to use existing operations on image files; `gmic_art_pipeline` is now `art_pipeline`; `meme_generator` and `iterative_bg_remove` report `not_implemented`
 

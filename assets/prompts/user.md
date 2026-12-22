@@ -304,7 +304,7 @@ Parameters: profile_path, input_path, output_path, image_id, overwrite
 
 ### gimp_animation_tool
 Operations: list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count
-Parameters: frame_delay_ms, frame_index, loop_forever, dither
+Parameters: image_path, output_path, frame_delay_ms, frame_index, loop_forever, dither, overwrite
 
 ### gimp_workspace_tool
 Operations: list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit (undo, redo, undo_count: not_implemented)

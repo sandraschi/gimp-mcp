@@ -61,7 +61,7 @@ Beyond the universal proxy, the following dedicated portmanteau tools wrap speci
 |------|---------|----------|
 | `gimp_workspace_tool` | List open images, undo groups, metadata, resolution. Undo and redo: `not_implemented` | `Gimp.get_images`, `gimp-image-undo-group-start`, `gimp-image-set-resolution` |
 | `gimp_channel_tool` | Create/delete/set color/opacity on channels | `gimp-channel-new`, `gimp-channel-set-color`, etc. |
-| `gimp_animation_tool` | Frame-based GIF animation (layers as frames) | `gimp-image-set-`, export via `file-gif-save` |
+| `gimp_animation_tool` | Frame-based GIF animation (layers as frames) | `gimp-item-set-name` (delays), `file-gif-export` |
 | `gimp_paths_tool` | SVG vector paths: stroke, import, export, rename. Create: `not_implemented` | `gimp-image-import-paths-from-file`, `gimp-drawable-edit-stroke-item` |
 | `gimp_parasites_tool` | XCF metadata (parasites) on images/drawables | `gimp-image-get-parasite`, `gimp-image-attach-parasite` |
 | `gimp_gmic_tool` | Lists G'MIC filter names. Apply: `not_implemented`, GIMP 3 has no `plug-in-gmic` | none |

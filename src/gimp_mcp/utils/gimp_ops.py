@@ -762,11 +762,77 @@ def parasite_detach(image, p):
     return {"name": p["parasite_name"]}
 
 
+# --- Animation --------------------------------------------------------------
+
+# GIMP keeps animation delays in the layer names, such as "Frame 1 (100ms)".
+DELAY = re.compile(r"\((\d+)\s*ms\)", re.I)
+
+
+def frame_layers(image):
+    """The first frame is the bottom layer."""
+    return list(reversed(image.get_layers()))
+
+
+def frame_delay(layer):
+    found = DELAY.search(layer.get_name())
+    return int(found.group(1)) if found else None
+
+
+def set_layer_delay(layer, delay_ms):
+    name, tag = layer.get_name(), f"({delay_ms}ms)"
+    check(layer.set_name(DELAY.sub(tag, name, count=1) if DELAY.search(name) else f"{name} {tag}"), "Renaming the layer")
+
+
 @op()
 def layer_delays(image, p):
-    """GIMP keeps animation delays in the layer names, such as "Frame 1 (100ms)"."""
-    found = [re.search(r"\((\d+)\s*ms\)", layer.get_name()) for layer in reversed(image.get_layers())]
-    return {"delays_ms": [int(m.group(1)) if m else None for m in found]}
+    return {"delays_ms": [frame_delay(layer) for layer in frame_layers(image)]}
+
+
+@op()
+def frame_list(image, p):
+    frames = [{**layer_json(layer, i), "delay_ms": frame_delay(layer)} for i, layer in enumerate(frame_layers(image))]
+    return {"frame_count": len(frames), "frames": frames}
+
+
+@op(writes=True)
+def frame_set_delay(image, p):
+    layers, index = frame_layers(image), p.get("frame_index")
+    if index is not None and not 0 <= index < len(layers):
+        raise OpError(f"Frame index {index} is out of range: the animation has {len(layers)} frame(s)")
+    for layer in layers if index is None else [layers[index]]:
+        set_layer_delay(layer, p["delay_ms"])
+    return {"frame_count": len(layers), **layer_delays(image, p)}
+
+
+@op()
+def frame_export_gif(image, p):
+    """Export the layers as frames. The image is a loaded file, so it may be changed."""
+    for layer in image.get_layers():
+        # An indexed image cannot contain groups.
+        if layer.is_group():
+            layer.merge()
+    layers = frame_layers(image)
+    given = p.get("delays_ms") or []
+    for i, layer in enumerate(layers):
+        if frame_delay(layer) is None:
+            known = given[i] if len(given) == len(layers) else None
+            set_layer_delay(layer, p["default_delay_ms"] if known is None else round(known))
+        if layer.get_filters():
+            layer.merge_filters()
+    if image.get_base_type() != Gimp.ImageBaseType.INDEXED:
+        dither = Gimp.ConvertDitherType.FS if p["dither"] else Gimp.ConvertDitherType.NONE
+        # One color is left for transparency.
+        check(image.convert_indexed(dither, Gimp.ConvertPaletteType.GENERATE, 255, False, False, ""), "Reducing the colors")
+    procedure = Gimp.get_pdb().lookup_procedure("file-gif-export")
+    config = procedure.create_config()
+    settings = {"run-mode": Gimp.RunMode.NONINTERACTIVE, "image": image, "file": Gio.File.new_for_path(p["output_path"])}
+    settings |= {"as-animation": True, "loop": p["loop"], "number-of-repeats": p["repeats"]}
+    for name, value in settings.items():
+        config.set_property(name, value)
+    if procedure.run(config).index(0) != Gimp.PDBStatusType.SUCCESS:
+        raise OpError(f"GIMP could not save {p['output_path']}: {Gimp.get_pdb().get_last_error()}")
+    size = os.path.getsize(p["output_path"])
+    return {"frame_count": len(layers), **layer_delays(image, p), "output_path": p["output_path"], "output_size_bytes": size}
 
 
 # --- Entry point ------------------------------------------------------------
