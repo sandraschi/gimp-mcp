@@ -1,213 +1,244 @@
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  CheckCircle2,
-  Image as ImageIcon,
-  Loader2,
-  Palette,
-  Play,
-  Sparkles,
-  SquareStack,
-  Wand2,
-  XCircle,
-} from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { Card } from "../components/ui-core";
+import { Copy, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { type Demo, type DemoList, type DemoRun, demosApi } from "../api/demos";
+import DemoEditor from "../components/DemoEditor";
+import DemoStage from "../components/DemoStage";
+import { useStore } from "../store";
 
-interface Demo {
-  id: string;
-  description: string;
-  steps: number;
-  not_implemented?: string;
-  file?: string;
-  error?: string;
+const SMALL_BUTTON =
+  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-zinc-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+
+interface CardProps {
+  demo: Demo;
+  starting: boolean;
+  onStart: () => void;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
 }
 
-interface StepResult {
-  step: string;
-  label: string;
-  success: boolean;
-  has_snapshot?: boolean;
-  error?: string;
-  result?: Record<string, unknown>;
+function DemoCard({ demo, starting, onStart, onEdit, onDuplicate, onDelete }: CardProps) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-card" data-demo={demo.id}>
+      {demo.sample ? (
+        <img
+          src={demosApi.sampleUrl(demo.sample)}
+          alt=""
+          className="aspect-[16/9] w-full border-b border-white/10 object-cover"
+        />
+      ) : (
+        <p className="flex aspect-[16/9] items-center justify-center break-all border-b border-white/10 bg-gradient-to-br from-primary/25 to-card p-6 text-center text-sm text-zinc-300">
+          {demo.input_path ?? "No image"}
+        </p>
+      )}
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h4 className="text-lg font-semibold">{demo.name}</h4>
+          <span className="shrink-0 text-sm text-zinc-400">
+            {demo.steps.length} {demo.steps.length === 1 ? "step" : "steps"}
+          </span>
+        </div>
+        {demo.description && <p className="text-sm leading-relaxed text-zinc-300">{demo.description}</p>}
+        {demo.error && <p className="break-words text-sm text-red-300">{demo.error}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-1 pt-2">
+          {confirming ? (
+            <>
+              <span className="mr-auto text-sm">Delete this demo for good?</span>
+              <button type="button" className={`${SMALL_BUTTON} text-red-300`} onClick={onDelete}>
+                Delete
+              </button>
+              <button type="button" className={SMALL_BUTTON} onClick={() => setConfirming(false)}>
+                Keep
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onStart}
+                disabled={starting || demo.steps.length === 0}
+                aria-label={`Start ${demo.name}`}
+                className="mr-auto inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/80 disabled:opacity-50"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" /> Start
+              </button>
+              {!demo.builtin && !demo.error && (
+                <button type="button" className={SMALL_BUTTON} onClick={onEdit} aria-label={`Edit ${demo.name}`}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+                </button>
+              )}
+              {!demo.error && (
+                <button
+                  type="button"
+                  className={SMALL_BUTTON}
+                  onClick={onDuplicate}
+                  aria-label={`Duplicate ${demo.name}`}
+                >
+                  <Copy className="h-4 w-4" aria-hidden="true" /> Duplicate
+                </button>
+              )}
+              {!demo.builtin && (
+                <button
+                  type="button"
+                  className={SMALL_BUTTON}
+                  onClick={() => setConfirming(true)}
+                  aria-label={`Delete ${demo.name}`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
 }
-
-interface RunResult {
-  success: boolean;
-  demo_id: string;
-  total_steps: number;
-  completed: number;
-  output_dir?: string;
-  results: StepResult[];
-}
-
-const demoIcons: Record<string, typeof Sparkles> = {
-  portrait_retouch: Wand2,
-  product_photo: ImageIcon,
-  meme_generator: Palette,
-  art_pipeline: SquareStack,
-};
 
 export default function DemosPage() {
-  const [demos, setDemos] = useState<Demo[]>([]);
-  const [running, setRunning] = useState<string | null>(null);
-  const [results, setResults] = useState<RunResult | null>(null);
-  const [currentStep, setCurrentStep] = useState(-1);
+  const addToast = useStore((s) => s.addToast);
+  const [list, setList] = useState<DemoList | null>(null);
+  const [run, setRun] = useState<DemoRun | null>(null);
+  const [editing, setEditing] = useState<Demo | "new" | null>(null);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
+  const top = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    fetch("/api/demos")
-      .then((r) => r.json())
-      .then((d) => setDemos(d.demos || []))
-      .catch(() => setError("Failed to load demos"));
-  }, []);
-
-  const runDemo = useCallback(async (demoId: string) => {
-    setRunning(demoId);
-    setResults(null);
-    setCurrentStep(-1);
-    setError("");
-
+  const load = useCallback(async () => {
     try {
-      const r = await fetch("/api/demos/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ demo_id: demoId }),
-      });
-      const data: RunResult & { error?: string } = await r.json();
-      if (!data.results) {
-        setError(data.error || `Demo failed (HTTP ${r.status})`);
-        return;
-      }
-      setResults(data);
-
-      // Animate through steps
-      for (let i = 0; i < data.results.length; i++) {
-        setCurrentStep(i);
-        await new Promise((r) => setTimeout(r, 400));
-      }
+      setList(await demosApi.list());
+      setError("");
     } catch (e) {
-      setError(String(e));
-    } finally {
-      setRunning(null);
-      setCurrentStep(-1);
+      setError(`The demos did not load. ${e instanceof Error ? e.message : e}`);
     }
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const report = (e: unknown) => addToast(e instanceof Error ? e.message : String(e), "error");
+  const showTop = () => top.current?.scrollIntoView({ block: "start" });
+
+  const start = async (demo: Demo) => {
+    setStarting(true);
+    try {
+      setRun(await demosApi.start(demo.id));
+      setEditing(null);
+      showTop();
+    } catch (e) {
+      report(e);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const edit = (demo: Demo | "new") => {
+    setRun(null);
+    setEditing(demo);
+    showTop();
+  };
+
+  const duplicate = async (demo: Demo) => {
+    try {
+      const copy = await demosApi.duplicate(demo.id);
+      await load();
+      addToast(`Saved as ${copy.demo.name}`, "success");
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const remove = async (demo: Demo) => {
+    try {
+      await demosApi.remove(demo.id);
+      if (run?.demo.id === demo.id) setRun(null);
+      if (editing !== "new" && editing?.id === demo.id) setEditing(null);
+      await load();
+      addToast(`Deleted ${demo.name}`, "success");
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const cards = (demos: Demo[]) => (
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      {demos.map((demo) => (
+        <DemoCard
+          key={demo.id}
+          demo={demo}
+          starting={starting}
+          onStart={() => start(demo)}
+          onEdit={() => edit(demo)}
+          onDuplicate={() => duplicate(demo)}
+          onDelete={() => remove(demo)}
+        />
+      ))}
+    </div>
+  );
+
+  const saved = list?.demos.filter((d) => !d.builtin) ?? [];
+
   return (
-    <div className="space-y-6 p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Sparkles className="h-6 w-6 text-amber-400" />
-            Demo Studio
-          </h1>
-          <p className="text-slate-300 mt-1">One-click multi-step GIMP demos on a sample image</p>
+    <div ref={top} className="mx-auto max-w-7xl scroll-mt-20 space-y-8 pb-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Demo Studio</h2>
+          <p className="max-w-2xl text-base leading-relaxed text-zinc-300">
+            Watch GIMP work step by step: every tool call, its answer, and the picture before and after.
+          </p>
         </div>
-        {results && (
-          <div className="text-sm text-slate-300">
-            {results.completed}/{results.total_steps} steps passed
-          </div>
-        )}
-      </div>
-
-      {/* Results panel */}
-      <AnimatePresence>
-        {results && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4"
-          >
-            <div className="flex items-center gap-2 text-emerald-400 font-medium mb-3">
-              <CheckCircle2 className="h-4 w-4" />
-              Demo {results.demo_id} — {results.completed}/{results.total_steps} steps completed
-            </div>
-            {results.output_dir && (
-              <p className="text-xs text-slate-300 mb-3 font-mono">Output: {results.output_dir}</p>
-            )}
-            <div className="space-y-1.5">
-              {results.results.map((step, i) => {
-                const isCurrent = i === currentStep && running;
-                const done = i < (currentStep >= 0 ? currentStep + 1 : 0);
-                return (
-                  <div
-                    key={step.step}
-                    className={`flex items-center gap-3 text-sm py-1 px-2 rounded transition-colors ${
-                      isCurrent ? "bg-blue-500/10 text-blue-300" : done ? "text-slate-300" : "text-slate-600"
-                    }`}
-                  >
-                    {isCurrent ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                    ) : step.success ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    ) : (
-                      <XCircle className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                    )}
-                    <span className="font-mono text-xs text-slate-300 w-24 shrink-0">{step.step}</span>
-                    <span>{step.label}</span>
-                    {step.has_snapshot && <ImageIcon className="h-3 w-3 text-blue-400 shrink-0" />}
-                    {step.error && <span className="text-red-400 text-xs ml-2">{step.error}</span>}
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Demo grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {demos.map((demo) => {
-          const Icon = demoIcons[demo.id] || Sparkles;
-          const isRunning = running === demo.id;
-          return (
-            <Card
-              key={demo.id}
-              className={`border-slate-800 bg-slate-950/50 p-5 transition-all ${
-                isRunning ? "ring-2 ring-blue-500/50" : results?.demo_id === demo.id ? "ring-1 ring-emerald-500/30" : ""
-              }`}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <Icon className="h-5 w-5 text-amber-400" />
-                  <div>
-                    <h3 className="text-white font-medium text-sm">{demo.id.replace(/_/g, " ")}</h3>
-                    <span className="text-xs text-slate-300">{demo.steps} steps</span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => runDemo(demo.id)}
-                  disabled={isRunning || demo.steps === 0}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                    isRunning || demo.steps === 0
-                      ? "bg-slate-800 text-slate-300 cursor-not-allowed"
-                      : "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20"
-                  }`}
-                >
-                  {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                  {isRunning
-                    ? "Running..."
-                    : demo.steps > 0
-                      ? "Run Demo"
-                      : demo.not_implemented
-                        ? "Not available"
-                        : "Command line"}
-                </button>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {demo.description || "No description available."}
-              </p>
-              {demo.not_implemented && (
-                <p className="text-xs text-amber-400 mt-2">Not available: {demo.not_implemented}.</p>
-              )}
-              {demo.file && <p className="text-[10px] text-slate-600 mt-2 font-mono">{demo.file}</p>}
-            </Card>
-          );
-        })}
-      </div>
+        <button
+          type="button"
+          onClick={() => edit("new")}
+          disabled={!list}
+          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold hover:bg-white/10 disabled:opacity-50"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" /> New demo
+        </button>
+      </header>
 
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-red-400 text-sm">{error}</div>
+        <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+          {error}{" "}
+          <button type="button" className="font-semibold underline" onClick={load}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {run && <DemoStage key={run.run_id} run={run} onRestart={() => start(run.demo)} onClose={() => setRun(null)} />}
+      {editing && list && (
+        <DemoEditor
+          key={editing === "new" ? "new" : editing.id}
+          demo={editing === "new" ? undefined : editing}
+          samples={list.samples}
+          onCancel={() => setEditing(null)}
+          onSaved={async (demo) => {
+            setEditing(null);
+            await load();
+            addToast(`Saved ${demo.name}`, "success");
+          }}
+        />
+      )}
+
+      {list && (
+        <>
+          {saved.length > 0 && (
+            <section className="space-y-4">
+              <div>
+                <h3 className="text-xl font-semibold">Your demos</h3>
+                <p className="mt-1 break-all text-sm text-zinc-400">Saved in {list.saved_dir}</p>
+              </div>
+              {cards(saved)}
+            </section>
+          )}
+          <section className="space-y-4">
+            <h3 className="text-xl font-semibold">Built-in demos</h3>
+            {cards(list.demos.filter((d) => d.builtin))}
+          </section>
+        </>
       )}
     </div>
   );
