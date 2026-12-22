@@ -33,6 +33,7 @@ If you don't have `just` installed:
 | Document | What's inside |
 |----------|---------------|
 | [📦 Installation](docs/readme/INSTALL.md) | Prerequisites, MCPB install, GIMP 3, uv sync, Agent Lab pipelines |
+| [Onboarding](docs/ONBOARDING.md) | First-timer setup: GIMP, bridge plug-in, pitfalls, sanity check |
 | [Competitive Analysis](docs/COMPETITIVE_ANALYSIS.md) | GIMP MCP landscape and fleet differentiation |
 | [Roadmap](docs/ROADMAP.md) | Agent Lab phases (bridge, vision, fleet handoff) |
 | [Fleet Pipeline](docs/FLEET_PIPELINE.md) | blender -> gimp -> unity texture handoff |
@@ -71,13 +72,15 @@ If you don't have `just` installed:
 For live interaction with a running GIMP (real-time snapshots, interactive editing),
 install the bridge plugin:
 
-1. Copy `plugins/gimp_mcp_bridge/gimp_mcp_bridge.py` to GIMP's plug-ins directory
+1. Run `just bridge-install`, use the red button on the dashboard, or call `gimp_bridge_tool(operation="install")`.
+   `start.ps1` does it too. The plug-in goes to:
    - Windows: `%APPDATA%\GIMP\3.2\plug-ins\gimp_mcp_bridge\`
    - macOS: `~/Library/Application Support/GIMP/3.2/plug-ins/gimp_mcp_bridge/`
    - Linux: `~/.config/GIMP/3.2/plug-ins/gimp_mcp_bridge/`
-2. Restart GIMP
-3. Go to **Filters > Development > MCP > Start MCP Bridge**
-4. Server auto-detects the bridge on port 10824
+2. Restart GIMP. The bridge starts with it and the server finds it on port 10824
+
+To start it by hand instead, set `GIMP_MCP_BRIDGE_AUTOSTART=0` and use **Filters > Development > MCP > Start MCP Bridge**.
+First time? See [Onboarding](docs/ONBOARDING.md).
 
 Without the plugin, all tools fall back to headless CLI mode (`gimp-console-3.exe`).
 

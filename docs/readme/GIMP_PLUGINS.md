@@ -6,16 +6,15 @@ The bridge plugin (`src/gimp_mcp/plugins/gimp_mcp_bridge/gimp_mcp_bridge.py`) is
 
 ### Installation
 
-**Automatic**: Run `.\start.ps1` or `.\start.ps1 -RestartGimp` — the script auto-installs the bridge to GIMP's plug-ins directory.
+One routine (`src/gimp_mcp/bridge_install.py`) installs or updates the plug-in. All of these use it:
 
-**Manual**:
-```bash
-just bridge-install
-```
+- `.\start.ps1`
+- `just bridge-install`
+- the red button on the dashboard
+- `gimp_bridge_tool(operation="install")`
 
-This copies the bridge plugin to:
-- `%APPDATA%\GIMP\3.2\plug-ins\gimp_mcp_bridge\`
-- `%APPDATA%\GIMP\3.0\plug-ins\gimp_mcp_bridge\`
+It finds the installed GIMP and copies the plug-in to `%APPDATA%\GIMP\<version>\plug-ins\gimp_mcp_bridge\`. If it
+cannot tell the version, it uses every GIMP 3 profile that exists. `GIMP3_DIRECTORY` is respected. Restart GIMP afterwards.
 
 **Verification**: After starting GIMP, check the bridge is listening:
 ```bash
@@ -23,15 +22,15 @@ just bridge-status
 # Expected: "Bridge active on port 10824"
 ```
 
-### First-Time Activation
+### Start
 
-The bridge plugin must be started once per GIMP session. Either:
-1. Use `.\start.ps1 -RestartGimp`, then start the bridge from the menu below
-   (the restart reinstalls the plugin and relaunches GIMP; the bridge itself
-   starts on first menu click, then stays up until GIMP closes)
-2. Or manually: `Filters > Development > MCP > Start MCP Bridge`
+The bridge starts together with the GIMP window and stays up until GIMP is closed. It does not start in a GIMP without
+a window (the headless calls of this server), or when port 10824 is taken, for example by another GIMP.
 
-After this, the bridge stays active until GIMP is closed.
+| Environment variable of GIMP | Effect |
+|------------------------------|--------|
+| `GIMP_MCP_BRIDGE_AUTOSTART=0` | Start the bridge only from `Filters > Development > MCP > Start MCP Bridge` |
+| `GIMP_MCP_BRIDGE_PORT` | Use another port than 10824 |
 
 ### Plugin Architecture
 
@@ -44,24 +43,22 @@ class GimpMcpBridge(Gimp.PlugIn):
 | **Base class** | `Gimp.PlugIn` (GIMP 3 API) |
 | **Menu registration** | `<Image>/Filters/Development/MCP/Start MCP Bridge` |
 | **TCP server** | `127.0.0.1:10824` |
-| **Threading** | Background thread for TCP listener, `GLib.idle_add` for main-thread execution |
-| **Protocol** | JSON over TCP |
-| **Max message size** | 16 KB |
+| **Threading** | None: requests run one after the other in the plug-in process |
+| **Protocol** | One JSON object per TCP connection. Anything else, such as an HTTP request, is refused |
 
 ### Plugin Lifecycle
 
-1. GIMP loads `gimp_mcp_bridge.py` from the plug-ins directory at startup
-2. `do_query_procedures()` registers the `"gimp-mcp-bridge-start"` procedure
-3. `do_create_procedure()` creates the procedure with menu placement
-4. When triggered, `run()` starts the TCP server thread and registers `GLib.idle_add` for command processing
-5. The TCP server accepts connections, reads JSON, and queues commands
-6. `_process_commands()` (called by `GLib.idle_add`) executes queued commands on GIMP's main thread
+1. GIMP starts and queries `gimp_mcp_bridge.py` when the file is new or changed
+2. The plug-in registers `gimp-mcp-bridge-autostart` (a persistent procedure, which GIMP runs at every start) and
+   `gimp-mcp-bridge-start` (the menu entry)
+3. `autostart()` tells GIMP that it is ready, checks that GIMP has a window, and opens the port
+4. `serve()` answers requests until GIMP ends the plug-in process
 
 ### Bridge Protocol
 
 ```json
 Request:  {"code": "from gi.repository import Gimp; print(Gimp.get_version())"}
-Response: {"result": "success", "error": null}
+Response: {"result": "success", "stdout": "...", "error": null}
 ```
 
 The `code` field contains arbitrary Python that runs inside GIMP's Python environment. The bridge provides these globals:
@@ -78,21 +75,9 @@ The `code` field contains arbitrary Python that runs inside GIMP's Python enviro
 To add new bridge capabilities:
 
 1. Edit `src/gimp_mcp/plugins/gimp_mcp_bridge/gimp_mcp_bridge.py`
-2. Add new globals to the `exec_globals` dict in `_process_commands()` (line 128)
-3. For structured commands beyond raw code, add a handler pattern in the `_process_commands` method
-4. Re-install: `just bridge-install`
-5. Restart GIMP
-
-Example — adding a `GimpMcpBridge.run_structured_command()` method:
-
-```python
-# In _process_commands, add after the 'code' handler:
-command = request.get("command")
-if command == "get_layers":
-    image = Gimp.get_image()
-    layers = image.get_layers()
-    result = [{"name": l.get_name(), "visible": l.get_visible()} for l in layers]
-```
+2. Add new globals to the `exec_globals` dict in `execute()`
+3. Re-install: `just bridge-install`
+4. Restart GIMP
 
 ### GIMP 3 Plugin Directory Locations
 

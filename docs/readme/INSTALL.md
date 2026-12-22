@@ -1,5 +1,7 @@
 # Installation Guide
 
+> **First time?** Complete [docs/ONBOARDING.md](../ONBOARDING.md) before expecting live GIMP calls.
+
 ## Prerequisites
 
 | Requirement | Notes |
@@ -19,7 +21,7 @@ uv sync
 # 2. Start everything (backend + frontend)
 .\start.ps1
 
-# 3. With automatic GIMP restart (installs bridge plugin)
+# 3. The same, and restart GIMP (unsaved images are lost)
 .\start.ps1 -RestartGimp
 ```
 
@@ -92,7 +94,8 @@ Run everything without visible windows:
 
 The bridge plugin is a GIMP 3 plug-in that opens a TCP server inside GIMP for real-time AI control.
 
-**Automatic**: `start.ps1` and `start.ps1 -RestartGimp` both auto-install the bridge plugin.
+**Automatic**: `start.ps1` installs or updates the bridge plug-in. So do the red button on the dashboard and
+`gimp_bridge_tool(operation="install")`, which also work from the MCPB bundle.
 
 **Manual**:
 
@@ -100,10 +103,8 @@ The bridge plugin is a GIMP 3 plug-in that opens a TCP server inside GIMP for re
 just bridge-install
 ```
 
-This copies `src/gimp_mcp/plugins/gimp_mcp_bridge/gimp_mcp_bridge.py` to:
-
-- `%APPDATA%\GIMP\3.2\plug-ins\gimp_mcp_bridge\`
-- `%APPDATA%\GIMP\3.0\plug-ins\gimp_mcp_bridge\`
+This copies `src/gimp_mcp/plugins/gimp_mcp_bridge/gimp_mcp_bridge.py` to `%APPDATA%\GIMP\<version>\plug-ins\gimp_mcp_bridge\`,
+where `<version>` is that of the installed GIMP, for example `3.2`. Restart GIMP afterwards: the bridge starts with it.
 
 ## Agent Lab & Fleet Pipelines
 
@@ -164,7 +165,7 @@ Add to your `claude_desktop_config.json`:
 
 ## Troubleshooting
 
-**"Bridge inactive"**: GIMP must be running and the bridge plugin must be started once. Use `just start-gimp` to auto-launch.
+**"Bridge inactive"**: GIMP must be open and must have been started after `just bridge-install`. `just start-gimp` restarts it for you.
 
 **"Port occupied"**: Something else is on 10772/10773/10824. Run `just kill` to force-close, or check with `netstat -ano | findstr ":10772"`.
 

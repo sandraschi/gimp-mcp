@@ -239,9 +239,9 @@ If GIMP is not automatically detected:
 The TCP bridge plugin must be installed in GIMP's plug-ins directory:
 ```bash
 just bridge-install
-# Or manually copy src/gimp_mcp/plugins/gimp_mcp_bridge/gimp_mcp_bridge.py
-#   to %APPDATA%/GIMP/3.0/plug-ins/gimp_mcp_bridge/
 ```
+Or call `gimp_bridge_tool(operation="install")`. Then restart GIMP: the bridge starts with it.
+`gimp_bridge_tool(operation="status")` says in `next_step` what is missing.
 
 ### Permission Errors
 All file operations are restricted to directories listed in `ALLOWED_DIRECTORIES`. Add your working directories to this list in the config file or environment variable.

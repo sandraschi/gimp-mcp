@@ -16,6 +16,11 @@
   - `loop_forever=False` plays the GIF once instead of forever
 - A headless call starts GIMP without its interface. It failed whenever another GIMP was open
 - Live Bridge: the plug-in serves until GIMP is closed and returns what the code printed. It ended as soon as it was started, and every call fell back to headless. Run `just bridge-install` to update the installed plug-in
+- `start.ps1` installed the bridge plug-in into an old GIMP 3.0 profile or a leftover Windows Store folder instead of the profile of the installed GIMP, and ended a running bridge
+- `start.ps1 -RestartGimp` starts GIMP when it was not open, and brings the bridge up
+- Webapp: the status pages never got the state of the bridge and always showed it as offline. The dashboard also sent web requests to the bridge port, which blocked the bridge for up to 10 seconds each; the bridge now refuses them at once
+- The onboarding link on the dashboard led to a page that does not exist
+- The bridge no longer makes GIMP report a missing locale folder at every start
 - PNG, JPEG, TIFF and WebP files saved by these tools keep the color profile of the image
 - Tool names in docs, prompts, help output and metadata now match the registered `*_tool` names (`gimp_file` -> `gimp_file_tool`); agentic tool is `agentic_gimp_workflow`
 - Tool counts: 30 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card)
@@ -32,6 +37,10 @@
 - Ruff and Biome errors; bare `pytest` now collects only `tests/`
 
 ### Added
+- The bridge starts together with the GIMP window. `GIMP_MCP_BRIDGE_AUTOSTART=0` in the environment of GIMP turns this off
+- `gimp_bridge_tool` `install`: puts the bridge plug-in into the profile of the installed GIMP, also from the MCPB bundle. `start.ps1`, `just bridge-install` and a dashboard button use the same routine. `status` reports what is missing in `next_step`
+- Webapp: new dashboard hero with the state of the server, GIMP and the bridge, and the next setup step
+- `/api/status` reports GIMP and the bridge; it was the same as `/api/health`
 - `input_path`, `output_path`, `image_id`, `layer_index` and `overwrite` on the tools that run inside GIMP: a headless GIMP has no open image, so they load the file, change it and save it
 - `gimp_pdb_tool`: `"$image"`, `"$layer"` and `"$layers"` stand for the loaded file
 - `gimp_gegl_tool`: `merge` renders the operation into the layer

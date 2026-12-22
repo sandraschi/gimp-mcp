@@ -30,7 +30,7 @@ Agent Lab tools take an `operation` param and return
 
 | Tool | Ops | Mode |
 |------|-----|------|
-| `gimp_bridge_tool` | status, execution_mode, ping, list_open_images | READ_ONLY |
+| `gimp_bridge_tool` | status, install, execution_mode, ping, list_open_images | `install` copies the plug-in into the GIMP profile, the rest only read |
 | `gimp_render_tool` | bridge_status, capture_active, get_image_summary | writes capture file |
 | `gimp_validation_tool` | validate_image, check_resolution, check_alpha, check_icc, audit_texture, audit_pbr_pack | READ_ONLY |
 | `gimp_import_tool` | import_file, from_blender_render, list_staging, push_unity | MUTATING |
