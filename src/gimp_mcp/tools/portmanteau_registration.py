@@ -250,14 +250,23 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
 
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_layer_tool(
-        operation: Annotated[str, Field(description="Operation to execute: create, duplicate, delete, merge, flatten, reorder, info.")],
+        operation: Annotated[str, Field(description="Operation to execute: create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, info.")],
         input_path: Annotated[str, Field(description="Source image file path.")],
-        output_path: Annotated[str, Field(description="Destination image file path.")],
-        layer_name: Annotated[str, Field(description="Name for the new layer.")] = "New Layer",
-        layer_index: Annotated[int, Field(description="Layer index for reorder operations.")] = 0,
-        opacity: Annotated[float, Field(description="Layer opacity percentage (0-100).")] = 100.0,
-        blend_mode: Annotated[str, Field(description="Layer blend mode: normal, multiply, screen, overlay, etc.")] = "normal",
-        visible: Annotated[bool, Field(description="Layer visibility state.")] = True,
+        output_path: Annotated[str, Field(description="Destination image file path. XCF and PSD keep the layers.")],
+        layer_name: Annotated[str | None, Field(description="Name for create, duplicate and rename.")] = None,
+        layer_index: Annotated[int, Field(description="Layer to work on, or position of the new layer. 0 = top.")] = 0,
+        opacity: Annotated[float | None, Field(description="Layer opacity percentage (0-100). Used by: create, properties.")] = None,
+        blend_mode: Annotated[str | None, Field(description="Layer blend mode: normal, multiply, screen, overlay, etc. Used by: create, properties.")] = None,
+        visible: Annotated[bool | None, Field(description="Layer visibility state. Used by: visibility, properties.")] = None,
+        locked: Annotated[bool | None, Field(description="Lock the layer content. Used by: properties.")] = None,
+        new_position: Annotated[int, Field(description="Target position for reorder. 0 = top.")] = 0,
+        merge_down: Annotated[bool, Field(description="merge: merge the layer with the one below it.")] = False,
+        merge_visible: Annotated[bool, Field(description="merge: merge all visible layers.")] = False,
+        layer_type: Annotated[str, Field(description="create: normal, or mask to add a white mask to layer_index.")] = "normal",
+        fill_color: Annotated[str, Field(description="create: transparent, white, black, foreground, background.")] = "transparent",
+        width: Annotated[int | None, Field(description="create: layer width in pixels. Default: image width.")] = None,
+        height: Annotated[int | None, Field(description="create: layer height in pixels. Default: image height.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Consolidated layer management operations for GIMP.
 
@@ -281,6 +290,15 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             opacity=opacity,
             blend_mode=blend_mode,
             visible=visible,
+            locked=locked,
+            new_position=new_position,
+            merge_down=merge_down,
+            merge_visible=merge_visible,
+            layer_type=layer_type,
+            fill_color=fill_color,
+            width=width,
+            height=height,
+            overwrite=overwrite,
             cli_wrapper=executor,
             config=config,
         )
@@ -393,24 +411,34 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
 
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_pdb_tool(
-        procedure: Annotated[str, Field(description="GIMP PDB procedure name (e.g. gimp_selection_all, plug_in_gauss).")],
-        args: Annotated[list[Any] | None, Field(description="List of arguments for the PDB procedure.")] = None,
+        procedure: Annotated[str, Field(description="GIMP PDB procedure name (e.g. gimp-version, gimp-drawable-invert).")],
+        args: Annotated[
+            list[Any] | None, Field(description="Positional arguments without run-mode. Items as IDs, files as paths, colors as #rrggbb; '$image', '$layer' and '$layers' refer to input_path.")
+        ] = None,
+        input_path: Annotated[str | None, Field(description="Image file to load before the call.")] = None,
+        output_path: Annotated[str | None, Field(description="File to save the result to. Needs input_path.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Call any GIMP PDB procedure by name.
 
         Universal escape hatch to GIMP full Procedural Database with
-        over 1000+ procedures available without individual wrappers.
+        about 1000 procedures available without individual wrappers. A wrong
+        call answers with the procedure's argument list. Image and layer IDs of a
+        headless call end with it: pass input_path and '$image' instead.
 
         ## Return Format
-        {"success": bool, "message": str, "data": {...}, "procedure": str}
+        {"success": bool, "procedure": str, "result": Any, "values": {name: value}, "error": str | None, "mode": str}
 
         ## Examples
-        gimp_pdb_tool(procedure="gimp_selection_all")
-        gimp_pdb_tool(procedure="plug_in_gauss", args=[5.0])
+        gimp_pdb_tool(procedure="gimp-version")
+        gimp_pdb_tool(procedure="gimp-drawable-invert", args=["$layer", false], input_path="/images/photo.png", output_path="/images/inverted.png")
         """
         return await gimp_pdb(
             procedure=procedure,
             args=args or [],
+            input_path=input_path,
+            output_path=output_path,
+            overwrite=overwrite,
             interaction_manager=interaction_manager,
             cli_wrapper=cli_wrapper,
             config=config,
@@ -455,8 +483,13 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         operation: Annotated[str, Field(description="Operation to execute: create, delete, list, stroke, import_svg, export_svg, set_name, get_points.")],
         image_path: Annotated[str, Field(description="Source image file path.")],
         svg_path: Annotated[str | None, Field(description="SVG file path for import/export operations.")] = None,
-        path_name: Annotated[str, Field(description="Name of the vector path.")] = "Path",
+        path_name: Annotated[str | None, Field(description="Name of the vector path. May be omitted when the image has one path; export_svg then exports all.")] = None,
         new_name: Annotated[str | None, Field(description="New name for set_name operation.")] = None,
+        output_path: Annotated[str | None, Field(description="File to save the result to. XCF, except for stroke; without it an XCF image is updated in place.")] = None,
+        line_width: Annotated[float, Field(description="stroke: line width in pixels.")] = 1.0,
+        color: Annotated[str, Field(description="stroke: line color (CSS color name or hex).")] = "black",
+        layer_index: Annotated[int | None, Field(description="stroke: layer to draw on, 0 = top. Default: the selected layer.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Vector path (SVG) operations for GIMP.
 
@@ -468,7 +501,7 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
 
         ## Examples
         gimp_paths_tool(operation="list", image_path="/images/photo.xcf")
-        gimp_paths_tool(operation="import_svg", image_path="/images/photo.xcf", svg_path="/paths/design.svg")
+        gimp_paths_tool(operation="import_svg", image_path="/images/photo.png", output_path="/images/photo.xcf", svg_path="/paths/design.svg")
         """
         return await gimp_paths(
             operation=operation,
@@ -476,17 +509,27 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             svg_path=svg_path,
             path_name=path_name,
             new_name=new_name,
+            output_path=output_path,
+            line_width=line_width,
+            color=color,
+            layer_index=layer_index,
+            overwrite=overwrite,
             cli_wrapper=executor,
             config=config,
         )
 
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_parasites_tool(
-        operation: Annotated[str, Field(description="Operation: list/attach/detach/get for image/drawable/parasite.")],
+        operation: Annotated[
+            str, Field(description="Operation: list_image, list_drawable, attach_image, attach_drawable, detach_image, detach_drawable, get_image, get_drawable, get_animation_delay.")
+        ],
         image_path: Annotated[str, Field(description="Source image file path.")],
         parasite_name: Annotated[str | None, Field(description="Name of the parasite.")] = None,
         parasite_data: Annotated[str | None, Field(description="Data payload for attach operations.")] = None,
-        frame_delay_ms: Annotated[int, Field(description="Frame delay in milliseconds for get_animation_delay.")] = 100,
+        frame_delay_ms: Annotated[int, Field(description="get_animation_delay: value to return when the file has no frame delay.")] = 100,
+        output_path: Annotated[str | None, Field(description="File to save the result to. Must be XCF; without it an XCF input is updated in place.")] = None,
+        layer_index: Annotated[int | None, Field(description="Layer for the drawable operations, 0 = top. Default: the selected layer.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """XCF metadata (parasite) operations for GIMP.
 
@@ -507,6 +550,9 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             parasite_name=parasite_name,
             parasite_data=parasite_data,
             frame_delay_ms=frame_delay_ms,
+            output_path=output_path,
+            layer_index=layer_index,
+            overwrite=overwrite,
             cli_wrapper=executor,
             config=config,
         )
@@ -518,19 +564,17 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         filter_name: Annotated[str | None, Field(description="Known filter name from presets. Used with operation='apply_named'.")] = None,
         filter_params: Annotated[dict[str, Any] | None, Field(description="Optional parameter overrides for named filter.")] = None,
     ) -> dict[str, Any]:
-        """G'MIC filter integration - 500+ filters through plug-in-gmic.
+        """G'MIC filter reference lists. Applying filters is not implemented.
 
-        [RATIONALE] G'MIC provides 500+ filters via a single PDB procedure.
-        Consolidating category listing, raw command execution, and named filter
-        dispatch prevents tool explosion.
+        apply and apply_named return not_implemented, because GIMP 3 has no
+        plug-in-gmic procedure. Use gimp_gegl_tool for filters.
 
         ## Return Format
         {"success": bool, "message": str, "data": {...}, "operation": str}
 
         ## Examples
         gimp_gmic_tool(operation="list_categories")
-        gimp_gmic_tool(operation="apply", filter_command="-fx_meteor")
-        gimp_gmic_tool(operation="apply_named", filter_name="blur_gaussian", filter_params={"radius": "10"})
+        gimp_gmic_tool(operation="list_filters")
         """
         return await gimp_gmic(
             operation=operation,
@@ -544,8 +588,14 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_gegl_tool(
         operation: Annotated[str, Field(description="Operation: list_ops, apply.")],
-        operation_name: Annotated[str | None, Field(description="GEGL operation name (e.g. 'gaussian-blur', 'crop'). Used with operation='apply'.")] = None,
-        config_string: Annotated[str | None, Field(description="JSON config string for the GEGL operation (e.g. '{\"radius\": 5.0}'). Used with operation='apply'.")] = None,
+        operation_name: Annotated[str | None, Field(description="GEGL operation name (e.g. 'gaussian-blur', 'gegl:sepia'). Used with operation='apply'.")] = None,
+        config_string: Annotated[str | None, Field(description="JSON config string for the GEGL operation (e.g. '{\"std-dev-x\": 5, \"std-dev-y\": 5}'). Used with operation='apply'.")] = None,
+        input_path: Annotated[str | None, Field(description="Image file to work on. Omit to use an image open in GIMP (bridge required).")] = None,
+        output_path: Annotated[str | None, Field(description="File to save the result to. Required with input_path unless that is an XCF file.")] = None,
+        image_id: Annotated[int | None, Field(description="ID of an image open in GIMP, instead of input_path.")] = None,
+        layer_index: Annotated[int | None, Field(description="Layer to filter, 0 = top. Default: the selected layer.")] = None,
+        merge: Annotated[bool, Field(description="Render the filter into the layer instead of keeping it editable.")] = False,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """GEGL operation wrapper - GIMP 3 non-destructive editing engine.
 
@@ -558,12 +608,18 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
 
         ## Examples
         gimp_gegl_tool(operation="list_ops")
-        gimp_gegl_tool(operation="apply", operation_name="gaussian-blur", config_string='{"radius": 5.0}')
+        gimp_gegl_tool(operation="apply", operation_name="gaussian-blur", config_string='{"std-dev-x": 5, "std-dev-y": 5}', input_path="/images/photo.png", output_path="/images/blurred.png")
         """
         return await gimp_gegl(
             operation=operation,
             operation_name=operation_name,
             config_string=config_string,
+            input_path=input_path,
+            output_path=output_path,
+            image_id=image_id,
+            layer_index=layer_index,
+            merge=merge,
+            overwrite=overwrite,
             cli_wrapper=executor,
             config=config,
         )
@@ -571,8 +627,12 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_color_management_tool(
         operation: Annotated[str, Field(description="Operation: profile_info, assign_profile, convert_profile, get_effective_profile, soft_proofing, simulation_profile, list_profiles.")],
-        profile_path: Annotated[str | None, Field(description="Path to ICC profile file. Required for: assign_profile, convert_profile, simulation_profile.")] = None,
-        soft_proofing_enabled: Annotated[bool | None, Field(description="Enable/disable soft proofing. Used with operation='soft_proofing'.")] = None,
+        profile_path: Annotated[str | None, Field(description="Path to ICC profile file. Required for: assign_profile, convert_profile. simulation_profile sets it when given.")] = None,
+        soft_proofing_enabled: Annotated[bool | None, Field(description="Unused: soft_proofing is not implemented, GIMP 3 has no procedure for it.")] = None,
+        input_path: Annotated[str | None, Field(description="Image file to work on. Omit to use an image open in GIMP (bridge required).")] = None,
+        output_path: Annotated[str | None, Field(description="File to save the result to. Required with input_path unless that is an XCF file.")] = None,
+        image_id: Annotated[int | None, Field(description="ID of an image open in GIMP, instead of input_path.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """ICC color management - profile info, assignment, conversion, soft proofing.
 
@@ -584,31 +644,39 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         {"success": bool, "message": str, "data": {...}, "operation": str}
 
         ## Examples
-        gimp_color_management_tool(operation="profile_info")
+        gimp_color_management_tool(operation="profile_info", input_path="/images/photo.jpg")
         gimp_color_management_tool(operation="list_profiles")
-        gimp_color_management_tool(operation="assign_profile", profile_path="/path/to/sRGB.icc")
-        gimp_color_management_tool(operation="soft_proofing", soft_proofing_enabled=True)
+        gimp_color_management_tool(operation="assign_profile", profile_path="/path/to/sRGB.icc", input_path="/images/photo.jpg", output_path="/images/photo_srgb.jpg")
         """
         return await gimp_color_management(
             operation=operation,
             profile_path=profile_path,
             soft_proofing_enabled=soft_proofing_enabled,
+            input_path=input_path,
+            output_path=output_path,
+            image_id=image_id,
+            overwrite=overwrite,
             cli_wrapper=executor,
             config=config,
         )
 
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_workspace_tool(
-        operation: Annotated[str, Field(description="Operation: list_images, current_image, undo, redo, metadata, resolution.")],
-        image_id: Annotated[int | None, Field(description="Image ID for undo/redo/metadata. Omit for current_image active.")] = None,
+        operation: Annotated[
+            str, Field(description="Operation: list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit. Not implemented: undo, redo, undo_count.")
+        ],
+        image_id: Annotated[int | None, Field(description="ID of an image open in GIMP (bridge required).")] = None,
         xresolution: Annotated[float, Field(description="Horizontal resolution in DPI for set_resolution.")] = 72.0,
         yresolution: Annotated[float, Field(description="Vertical resolution in DPI for set_resolution.")] = 72.0,
         unit: Annotated[int, Field(description="Unit ID for set_unit (0=pixels, 1=inches, 2=mm, 3=points, 4=picas).")] = 0,
+        input_path: Annotated[str | None, Field(description="Image file for get_metadata, set_resolution and set_unit, instead of image_id.")] = None,
+        output_path: Annotated[str | None, Field(description="File to save the result to. Required with input_path unless that is an XCF file.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Consolidated image workspace state management for GIMP.
 
         [RATIONALE] All workspace operations are consolidated into one portmanteau
-        to prevent tool explosion while keeping image listing, undo/redo, metadata,
+        to prevent tool explosion while keeping image listing, undo groups, metadata,
         resolution, and unit ops discoverable under a single namespace.
 
         ## Return Format
@@ -617,7 +685,7 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         ## Examples
         gimp_workspace_tool(operation="list_images")
         gimp_workspace_tool(operation="current_image")
-        gimp_workspace_tool(operation="undo", image_id=42)
+        gimp_workspace_tool(operation="set_resolution", input_path="/images/a.png", output_path="/images/b.png", xresolution=300, yresolution=300)
         gimp_workspace_tool(operation="get_metadata", image_id=42)
         """
         return await gimp_workspace(
@@ -626,6 +694,9 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             xresolution=xresolution,
             yresolution=yresolution,
             unit=unit,
+            input_path=input_path,
+            output_path=output_path,
+            overwrite=overwrite,
             interaction_manager=interaction_manager,
             cli_wrapper=cli_wrapper,
             config=config,
@@ -634,14 +705,17 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_channel_tool(
         operation: Annotated[str, Field(description="Operation to execute: create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info.")],
-        image_id: Annotated[int, Field(description="Target image ID for channel operations.")],
-        channel_id: Annotated[int | None, Field(description="Target channel ID. Required for: delete, set_color, set_opacity, set_show_masked, duplicate, info.")] = None,
-        channel_name: Annotated[str, Field(description="Name for the new channel. Used by: create.")] = "New Channel",
+        image_id: Annotated[int | None, Field(description="ID of an image open in GIMP, instead of input_path.")] = None,
+        channel_id: Annotated[int | None, Field(description="Target channel ID, for an image open in GIMP. For files use channel_name.")] = None,
+        channel_name: Annotated[str | None, Field(description="Name of the new channel (create), or of the channel to work on.")] = None,
         width: Annotated[int, Field(description="Channel width in pixels. 0 = image width. Used by: create.")] = 0,
         height: Annotated[int, Field(description="Channel height in pixels. 0 = image height. Used by: create.")] = 0,
-        color: Annotated[str, Field(description="Channel color (CSS color name or hex). Used by: set_color.")] = "red",
-        opacity: Annotated[float, Field(description="Channel opacity 0-100. Used by: set_opacity.")] = 100.0,
+        color: Annotated[str, Field(description="Channel color (CSS color name or hex). Used by: create, set_color.")] = "red",
+        opacity: Annotated[float, Field(description="Channel opacity 0-100. Used by: create, set_opacity.")] = 100.0,
         show_masked: Annotated[bool, Field(description="Show masked area instead of selection. Used by: set_show_masked.")] = False,
+        input_path: Annotated[str | None, Field(description="Image file to work on. Omit to use an image open in GIMP (bridge required).")] = None,
+        output_path: Annotated[str | None, Field(description="File to save the result to. Must be XCF; without it an XCF input is updated in place.")] = None,
+        overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Consolidated channel management operations for GIMP.
 
@@ -653,8 +727,8 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         {"success": bool, "message": str, "data": {...}, "operation": str}
 
         ## Examples
-        gimp_channel_tool(operation="list", image_id=42)
-        gimp_channel_tool(operation="create", image_id=42, channel_name="Alpha Mask")
+        gimp_channel_tool(operation="list", input_path="/images/photo.xcf")
+        gimp_channel_tool(operation="create", input_path="/images/photo.png", output_path="/images/photo.xcf", channel_name="Alpha Mask")
         gimp_channel_tool(operation="set_color", image_id=42, channel_id=7, color="blue")
         """
         return await gimp_channel(
@@ -667,6 +741,9 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             color=color,
             opacity=opacity,
             show_masked=show_masked,
+            input_path=input_path,
+            output_path=output_path,
+            overwrite=overwrite,
             interaction_manager=interaction_manager,
             cli_wrapper=cli_wrapper,
             config=config,

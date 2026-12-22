@@ -7,11 +7,12 @@ access to G'MIC filters through GIMP's plug-in-gmic PDB procedure.
 
 from __future__ import annotations
 
-import json
 import time
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+
+from ..utils.gimp_exec import not_implemented
 
 
 class GmicResult(BaseModel):
@@ -67,47 +68,6 @@ KNOWN_FILTERS: dict[str, str] = {
 }
 
 
-def _make_gmic_fu(filter_command: str) -> str:
-    """Generate Python-Fu code to apply a G'MIC filter."""
-    return f"""
-import json as _json
-import traceback as _tb
-try:
-    try:
-        _pdb
-    except NameError:
-        try:
-            from gi.repository import Gimp
-            _pdb = Gimp.get_pdb()
-            _proc = _pdb.lookup_procedure("plug-in-gmic")
-            _images = Gimp.get_image_list()
-            if not _images:
-                print('PDB_RESULT:' + _json.dumps({{"success": False, "error": "No image open in GIMP"}}))
-            else:
-                _image = _images[0]
-                _drawable = _image.get_active_drawable()
-                _config = _proc.create_config()
-                _config.set_property("run-mode", 0)
-                _config.set_property("image", _image)
-                _config.set_property("drawable", _drawable)
-                _config.set_property("filter-string", {json.dumps(filter_command)})
-                _result = _proc.run(_config)
-                print('PDB_RESULT:' + _json.dumps({{"success": True, "result": str(_result)}}))
-        except (ImportError, AttributeError, TypeError):
-            from gimpfu import pdb
-            _images = pdb.gimp_image_list()
-            if not _images:
-                print('PDB_RESULT:' + _json.dumps({{"success": False, "error": "No image open in GIMP"}}))
-            else:
-                _image = _images[0]
-                _drawable = pdb.gimp_image_get_active_drawable(_image)
-                pdb.plug_in_gmic(_image, _drawable, {json.dumps(filter_command)})
-                print('PDB_RESULT:' + _json.dumps({{"success": True, "result": "G'MIC filter applied"}}))
-except Exception as _e:
-    print('PDB_RESULT:' + _json.dumps({{"success": False, "error": _tb.format_exc()}}))
-"""
-
-
 async def gimp_gmic(
     operation: Literal["list_categories", "apply", "apply_named", "list_filters"],
     filter_command: str | None = None,
@@ -118,17 +78,16 @@ async def gimp_gmic(
 ) -> dict[str, Any]:
     """G'MIC filter integration portmanteau for GIMP MCP.
 
-    [RATIONALE] G'MIC provides 500+ filters through a single PDB procedure
-    (plug-in-gmic). This tool consolidates category listing, raw filter execution,
-    and named filter dispatch into one interface.
+    apply and apply_named return not_implemented: G'MIC is not part of GIMP, and
+    its GIMP 2 procedure (plug-in-gmic) does not exist in GIMP 3. The two list
+    operations are reference data. For filters use gimp_gegl_tool.
 
     ## Return Format
     {"success": bool, "message": str, "data": {...}, "operation": str}
 
     ## Examples
     gimp_gmic(operation="list_categories")
-    gimp_gmic(operation="apply", filter_command="-fx_meteor")
-    gimp_gmic(operation="apply_named", filter_name="blur_gaussian", filter_params={"radius": "10"})
+    gimp_gmic(operation="list_filters")
     """
     start_time = time.time()
 
@@ -141,7 +100,7 @@ async def gimp_gmic(
             if not filter_command:
                 result = GmicResult(success=False, operation=operation, message="filter_command is required for apply", error="Missing parameter").model_dump()
             else:
-                result = await _apply_filter(filter_command, cli_wrapper)
+                result = _cannot_apply(operation, filter_command)
         elif operation == "apply_named":
             if not filter_name:
                 result = GmicResult(success=False, operation=operation, message="filter_name is required for apply_named", error="Missing parameter").model_dump()
@@ -150,7 +109,7 @@ async def gimp_gmic(
                 if not resolved["success"]:
                     result = GmicResult(success=False, operation=operation, message=resolved["message"], error=resolved.get("error")).model_dump()
                 else:
-                    result = await _apply_filter(resolved["command"], cli_wrapper)
+                    result = _cannot_apply(operation, resolved["command"])
         else:
             result = GmicResult(success=False, operation=operation, message=f"Unknown operation: {operation}", error="Invalid operation").model_dump()
 
@@ -213,51 +172,7 @@ def _resolve_named_filter(name: str, params: dict[str, Any] | None) -> dict[str,
     return {"success": True, "command": base}
 
 
-async def _apply_filter(filter_command: str, cli_wrapper: Any) -> dict[str, Any]:
-    """Execute a G'MIC filter via generated Python-Fu code."""
-    code = _make_gmic_fu(filter_command)
-
-    exec_layer = cli_wrapper
-    if exec_layer is None:
-        return GmicResult(success=False, operation="apply", message="No GIMP execution layer available", error="GIMP offline").model_dump()
-
-    try:
-        if hasattr(exec_layer, "execute_python_fu"):
-            output = await exec_layer.execute_python_fu(code)
-        else:
-            return GmicResult(success=False, operation="apply", message="Execution layer has no execute_python_fu", error="Missing method").model_dump()
-    except Exception as e:
-        return GmicResult(success=False, operation="apply", message=f"GIMP execution failed: {e!s}", error=str(e)).model_dump()
-
-    try:
-        marker = "PDB_RESULT:"
-        idx = output.find(marker)
-        if idx >= 0:
-            payload = json.loads(output[idx + len(marker) :])
-            if payload.get("success"):
-                return GmicResult(
-                    success=True,
-                    operation="apply",
-                    message=f"G'MIC filter applied: {filter_command}",
-                    data={"filter_command": filter_command, "gimp_result": payload.get("result")},
-                ).model_dump()
-            return GmicResult(
-                success=False,
-                operation="apply",
-                message=f"G'MIC filter failed: {payload.get('error', 'unknown error')}",
-                error=payload.get("error"),
-            ).model_dump()
-        return GmicResult(
-            success=True,
-            operation="apply",
-            message=f"G'MIC filter applied: {filter_command}",
-            data={"filter_command": filter_command, "raw_output": output},
-        ).model_dump()
-    except Exception as e:
-        return GmicResult(
-            success=False,
-            operation="apply",
-            message=f"Failed to parse GIMP response: {e!s}",
-            error=str(e),
-            data={"raw": output},
-        ).model_dump()
+def _cannot_apply(operation: str, command: str) -> dict[str, Any]:
+    """Running a filter needs a G'MIC plug-in interface that GIMP 3 does not have."""
+    error = not_implemented("G'MIC filters cannot be run: GIMP 3 has no plug-in-gmic procedure. Use gimp_gegl_tool instead.")
+    return GmicResult(success=False, operation=operation, message=error, error=error, data={"filter_command": command}).model_dump()

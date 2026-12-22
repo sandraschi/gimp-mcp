@@ -12,6 +12,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from ..utils.gimp_exec import failure, file_params, not_implemented, run_in_gimp, tool_result
+
+# Pillow cannot read the layers of these formats.
+GIMP_FORMATS = (".xcf", ".psd", ".psb")
+
 
 class LayerResult(BaseModel):
     """Result model for layer operations."""
@@ -48,10 +53,10 @@ async def gimp_layer(
     height: int | None = None,
     fill_color: str = "transparent",
     # Properties
-    opacity: float = 100.0,
-    blend_mode: str = "normal",
-    visible: bool = True,
-    locked: bool = False,
+    opacity: float | None = None,
+    blend_mode: str | None = None,
+    visible: bool | None = None,
+    locked: bool | None = None,
     # Merge parameters
     merge_down: bool = False,
     merge_visible: bool = False,
@@ -86,8 +91,9 @@ async def gimp_layer(
     - rename: Rename layer
     - visibility: Toggle layer visibility
 
-    NOTE: Full layer operations require GIMP's Script-Fu. This implementation
-    provides basic layer info from supported multi-layer formats (PSD, XCF, TIFF).
+    NOTE: GIMP performs every operation except info and flatten of formats that
+    Pillow reads. Only XCF and PSD outputs keep the layers; other formats get the
+    rendered image.
 
     Args:
         operation: Layer operation to perform. MUST be one of:
@@ -111,7 +117,7 @@ async def gimp_layer(
         layer_name: Name for new/renamed layer. Used by: create, rename.
 
         layer_type: Type of new layer. Used by: create.
-            Valid: "normal", "text", "mask"
+            Valid: "normal", "mask" (adds a white mask to layer_index)
 
         width: Layer width. Used by: create. Default: image width
 
@@ -120,16 +126,17 @@ async def gimp_layer(
         fill_color: Fill for new layer. Used by: create.
             Valid: "transparent", "white", "black", "foreground", "background"
 
-        opacity: Layer opacity (0-100). Used by: properties. Default: 100
+        opacity: Layer opacity (0-100). Used by: create, properties.
+            properties leaves omitted settings unchanged.
 
-        blend_mode: Layer blend mode. Used by: properties.
+        blend_mode: Layer blend mode. Used by: create, properties.
             Valid: "normal", "multiply", "screen", "overlay", "soft_light", etc.
 
-        visible: Layer visibility. Used by: visibility. Default: True
+        visible: Layer visibility. Used by: visibility (default: True), properties.
 
-        locked: Lock layer. Used by: properties. Default: False
+        locked: Lock layer. Used by: properties.
 
-        merge_down: Merge with layer below. Used by: merge. Default: False
+        merge_down: Merge layer_index with the layer below. Used by: merge. Default: False
 
         merge_visible: Merge all visible layers. Used by: merge. Default: False
 
@@ -176,60 +183,28 @@ async def gimp_layer(
         if operation != "info":
             output_path_obj.parent.mkdir(parents=True, exist_ok=True)
 
-        if operation == "info":
+        in_gimp = input_path_obj.suffix.lower() in GIMP_FORMATS or output_path_obj.suffix.lower() in GIMP_FORMATS
+        if operation == "info" and input_path_obj.suffix.lower() not in GIMP_FORMATS:
             result = _get_layer_info(input_path_obj)
-        elif operation == "flatten":
+        elif operation == "flatten" and not in_gimp:
             result = _flatten_layers(input_path_obj, output_path_obj)
-        elif operation == "create":
-            result = _create_layer(
-                input_path_obj,
-                output_path_obj,
-                layer_name,
-                layer_type,
-                width,
-                height,
-                fill_color,
-                opacity,
-                blend_mode,
-                cli_wrapper,
-            )
-        elif operation == "duplicate":
-            result = _duplicate_layer(input_path_obj, output_path_obj, layer_index, layer_name, cli_wrapper)
-        elif operation == "delete":
-            result = _delete_layer(input_path_obj, output_path_obj, layer_index, cli_wrapper)
-        elif operation == "merge":
-            result = _merge_layers(
-                input_path_obj,
-                output_path_obj,
-                layer_index,
-                merge_down,
-                merge_visible,
-                cli_wrapper,
-            )
-        elif operation == "reorder":
-            result = _reorder_layer(input_path_obj, output_path_obj, layer_index, new_position, cli_wrapper)
-        elif operation == "properties":
-            result = _set_layer_properties(
-                input_path_obj,
-                output_path_obj,
-                layer_index,
-                opacity,
-                blend_mode,
-                visible,
-                locked,
-                cli_wrapper,
-            )
-        elif operation == "rename":
-            result = _rename_layer(input_path_obj, output_path_obj, layer_index, layer_name, cli_wrapper)
-        elif operation == "visibility":
-            result = _toggle_visibility(input_path_obj, output_path_obj, layer_index, visible, cli_wrapper)
         else:
-            return LayerResult(
-                success=False,
-                operation=operation,
-                message=f"Unknown operation: {operation}",
-                error="Invalid operation",
-            ).model_dump()
+            settings = {
+                "layer_index": layer_index,
+                "layer_name": layer_name,
+                "layer_type": layer_type,
+                "width": width,
+                "height": height,
+                "fill_color": fill_color,
+                "opacity": opacity,
+                "blend_mode": blend_mode,
+                "visible": visible,
+                "locked": locked,
+                "merge_down": merge_down,
+                "merge_visible": merge_visible,
+                "new_position": new_position,
+            }
+            return await _run_layer_op(operation, input_path, output_path, overwrite, settings, cli_wrapper, start_time)
 
         execution_time = (time.time() - start_time) * 1000
         result["execution_time_ms"] = round(execution_time, 2)
@@ -341,105 +316,50 @@ def _flatten_layers(input_path: Path, output_path: Path) -> dict[str, Any]:
     ).model_dump()
 
 
-def _create_layer(
-    input_path,
-    output_path,
-    name,
-    layer_type,
-    width,
-    height,
-    fill_color,
-    opacity,
-    blend_mode,
-    cli_wrapper,
-):
-    """Create new layer - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="create",
-        message="Layer creation requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer creation",
-    ).model_dump()
+def _layer_op(operation: str, settings: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Choose the GIMP operation and its parameters. Raises ValueError with the reason."""
+    if operation == "create":
+        if settings["layer_type"] == "mask":
+            return "layer_mask", settings
+        if settings["layer_type"] != "normal":
+            raise ValueError(not_implemented(f"layers of type {settings['layer_type']!r} cannot be created"))
+        if settings["fill_color"] not in ("transparent", "white", "black", "foreground", "background"):
+            raise ValueError(f"Unknown fill_color: {settings['fill_color']}")
+        defaults = {"opacity": 100.0 if settings["opacity"] is None else settings["opacity"], "blend_mode": settings["blend_mode"] or "normal"}
+        return "layer_create", settings | defaults
+    if operation == "merge":
+        if settings["merge_down"] == settings["merge_visible"]:
+            raise ValueError("merge needs either merge_down or merge_visible")
+        return "layer_merge_down" if settings["merge_down"] else "layer_merge_visible", settings
+    if operation == "rename":
+        if not settings["layer_name"]:
+            raise ValueError("layer_name is required for rename")
+        return "layer_set", {k: settings[k] for k in ("layer_index", "layer_name")}
+    if operation == "visibility":
+        return "layer_set", {"layer_index": settings["layer_index"], "visible": settings["visible"] is not False}
+    if operation == "properties":
+        changes = {k: settings[k] for k in ("opacity", "blend_mode", "visible", "locked") if settings[k] is not None}
+        if not changes:
+            raise ValueError("properties needs opacity, blend_mode, visible or locked")
+        return "layer_set", {"layer_index": settings["layer_index"], **changes}
+    if operation in ("info", "flatten", "duplicate", "delete", "reorder"):
+        return f"layer_{operation}", settings
+    raise ValueError(f"Unknown operation: {operation}")
 
 
-def _duplicate_layer(input_path, output_path, layer_index, name, cli_wrapper):
-    """Duplicate layer - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="duplicate",
-        message="Layer duplication requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer duplication",
-    ).model_dump()
-
-
-def _delete_layer(input_path, output_path, layer_index, cli_wrapper):
-    """Delete layer - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="delete",
-        message="Layer deletion requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer deletion",
-    ).model_dump()
-
-
-def _merge_layers(input_path, output_path, layer_index, merge_down, merge_visible, cli_wrapper):
-    """Merge layers."""
-    if merge_visible:
-        # Merge visible is essentially flatten for our purposes
-        return _flatten_layers(input_path, output_path)
-
-    return LayerResult(
-        success=False,
-        operation="merge",
-        message="Layer merge down requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for merge down",
-    ).model_dump()
-
-
-def _reorder_layer(input_path, output_path, layer_index, new_position, cli_wrapper):
-    """Reorder layer - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="reorder",
-        message="Layer reorder requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer reorder",
-    ).model_dump()
-
-
-def _set_layer_properties(
-    input_path,
-    output_path,
-    layer_index,
-    opacity,
-    blend_mode,
-    visible,
-    locked,
-    cli_wrapper,
-):
-    """Set layer properties - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="properties",
-        message="Layer properties require GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer properties",
-    ).model_dump()
-
-
-def _rename_layer(input_path, output_path, layer_index, name, cli_wrapper):
-    """Rename layer - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="rename",
-        message="Layer rename requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer rename",
-    ).model_dump()
-
-
-def _toggle_visibility(input_path, output_path, layer_index, visible, cli_wrapper):
-    """Toggle layer visibility - requires GIMP Script-Fu for full implementation."""
-    return LayerResult(
-        success=False,
-        operation="visibility",
-        message="Layer visibility requires GIMP Script-Fu integration",
-        error="Full GIMP integration required for layer visibility",
-    ).model_dump()
+async def _run_layer_op(
+    operation: str,
+    input_path: str,
+    output_path: str,
+    overwrite: bool,
+    settings: dict[str, Any],
+    cli_wrapper: Any,
+    start: float,
+) -> dict[str, Any]:
+    """Run a layer operation inside GIMP."""
+    try:
+        name, params = _layer_op(operation, settings)
+        params = params | file_params(input_path, output_path, writes=operation != "info", overwrite=overwrite)
+    except ValueError as exc:
+        return failure(operation, str(exc), start)
+    return tool_result(operation, await run_in_gimp(cli_wrapper, name, params), start, f"Layer {operation} completed")

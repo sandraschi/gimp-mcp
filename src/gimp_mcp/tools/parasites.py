@@ -10,18 +10,7 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
-
-
-class ParasitesResult(BaseModel):
-    """Result model for parasites operations."""
-
-    success: bool
-    operation: str
-    message: str
-    data: dict[str, Any] = Field(default_factory=dict)
-    execution_time_ms: float = 0.0
-    error: str | None = None
+from ..utils.gimp_exec import failure, file_params, run_in_gimp, tool_result
 
 
 async def gimp_parasites(
@@ -41,256 +30,74 @@ async def gimp_parasites(
     parasite_name: str | None = None,
     parasite_data: str | None = None,
     frame_delay_ms: int = 100,
+    output_path: str | None = None,
+    layer_index: int | None = None,
+    overwrite: bool = False,
     # Dependencies
     cli_wrapper: Any = None,
     config: Any = None,
 ) -> dict[str, Any]:
     """XCF metadata (parasite) operations for GIMP MCP.
 
-    PORTMANTEAU PATTERN RATIONALE:
-    Parasites are named blobs of metadata attached to images or drawables in XCF files.
-    Instead of creating 9+ separate tools, this tool consolidates all parasite
-    operations into a single interface.
+    Parasites are named blobs of metadata attached to an image or to a layer
+    (drawable) and stored in XCF files. attach and detach save to output_path;
+    without it an XCF image is updated in place.
 
     SUPPORTED OPERATIONS:
-    - list_image: List all parasites on an image (gimp-image-get-parasite-list)
-    - list_drawable: List all parasites on a drawable
-    - attach_image: Attach a parasite to an image (gimp-image-attach-parasite)
-    - attach_drawable: Attach a parasite to a drawable
-    - detach_image: Detach a parasite from an image (gimp-image-detach-parasite)
-    - detach_drawable: Detach a parasite from a drawable
-    - get_image: Get parasite data from an image (gimp-image-get-parasite)
-    - get_drawable: Get parasite data from a drawable
-    - get_animation_delay: Convenience get/set animation frame delay via parasite
+    - list_image, list_drawable: List parasites
+    - attach_image, attach_drawable: Attach text as a parasite, replacing one of the same name
+    - detach_image, detach_drawable: Remove a parasite
+    - get_image, get_drawable: Get parasite data (base64 when it is not text)
+    - get_animation_delay: Read the frame delays of an animation; frame_delay_ms
+      is returned when the file has none
+
+    The drawable operations use layer layer_index (0 = top), or the selected layer.
 
     ## Return Format
     {"success": bool, "message": str, "data": {...}, "operation": str}
 
     ## Examples
-    gimp_parasites(operation="list_image", image_path="/images/photo.xcf")
-    gimp_parasites(operation="get_animation_delay", image_path="/images/animation.xcf", frame_delay_ms=150)
+    gimp_parasites("list_image", "photo.xcf")
+    gimp_parasites("attach_image", "photo.xcf", parasite_name="my-note", parasite_data="checked")
     """
-    start_time = time.time()
-
+    start = time.time()
+    if operation == "get_animation_delay":
+        return await _animation_delay(image_path, frame_delay_ms, cli_wrapper, start)
+    action, _, target = operation.partition("_")
+    if action not in ("list", "attach", "detach", "get") or target not in ("image", "drawable"):
+        return failure(operation, f"Unknown operation: {operation}", start)
+    if action != "list" and not parasite_name:
+        return failure(operation, f"parasite_name is required for {operation}", start)
+    if action == "attach" and not parasite_data:
+        return failure(operation, f"parasite_data is required for {operation}", start)
     try:
-        image_path_obj = Path(image_path)
-
-        if not image_path_obj.exists():
-            return ParasitesResult(
-                success=False,
-                operation=operation,
-                message=f"Image file not found: {image_path}",
-                error="FileNotFoundError",
-            ).model_dump()
-
-        if operation == "list_image":
-            result = _list_image_parasites(image_path_obj)
-        elif operation == "list_drawable":
-            result = _list_drawable_parasites(image_path_obj)
-        elif operation == "attach_image":
-            if not parasite_name or parasite_data is None:
-                return ParasitesResult(
-                    success=False,
-                    operation=operation,
-                    message="parasite_name and parasite_data are required for attach_image",
-                    error="Missing required parameter",
-                ).model_dump()
-            result = _attach_image_parasite(image_path_obj, parasite_name, parasite_data)
-        elif operation == "attach_drawable":
-            if not parasite_name or parasite_data is None:
-                return ParasitesResult(
-                    success=False,
-                    operation=operation,
-                    message="parasite_name and parasite_data are required for attach_drawable",
-                    error="Missing required parameter",
-                ).model_dump()
-            result = _attach_drawable_parasite(image_path_obj, parasite_name, parasite_data)
-        elif operation == "detach_image":
-            if not parasite_name:
-                return ParasitesResult(
-                    success=False,
-                    operation=operation,
-                    message="parasite_name is required for detach_image",
-                    error="Missing required parameter",
-                ).model_dump()
-            result = _detach_image_parasite(image_path_obj, parasite_name)
-        elif operation == "detach_drawable":
-            if not parasite_name:
-                return ParasitesResult(
-                    success=False,
-                    operation=operation,
-                    message="parasite_name is required for detach_drawable",
-                    error="Missing required parameter",
-                ).model_dump()
-            result = _detach_drawable_parasite(image_path_obj, parasite_name)
-        elif operation == "get_image":
-            if not parasite_name:
-                return ParasitesResult(
-                    success=False,
-                    operation=operation,
-                    message="parasite_name is required for get_image",
-                    error="Missing required parameter",
-                ).model_dump()
-            result = _get_image_parasite(image_path_obj, parasite_name)
-        elif operation == "get_drawable":
-            if not parasite_name:
-                return ParasitesResult(
-                    success=False,
-                    operation=operation,
-                    message="parasite_name is required for get_drawable",
-                    error="Missing required parameter",
-                ).model_dump()
-            result = _get_drawable_parasite(image_path_obj, parasite_name)
-        elif operation == "get_animation_delay":
-            result = _get_animation_delay(image_path_obj, frame_delay_ms)
-        else:
-            return ParasitesResult(
-                success=False,
-                operation=operation,
-                message=f"Unknown operation: {operation}",
-                error="Invalid operation",
-            ).model_dump()
-
-        execution_time = (time.time() - start_time) * 1000
-        result["execution_time_ms"] = round(execution_time, 2)
-        return result
-
-    except Exception as e:
-        execution_time = (time.time() - start_time) * 1000
-        return ParasitesResult(
-            success=False,
-            operation=operation,
-            message=f"Parasites operation failed: {e!s}",
-            error=str(e),
-            execution_time_ms=round(execution_time, 2),
-        ).model_dump()
+        params = file_params(image_path, output_path, writes=action in ("attach", "detach"), overwrite=overwrite, xcf_only=True)
+    except ValueError as exc:
+        return failure(operation, str(exc), start)
+    params |= {"parasite_name": parasite_name, "parasite_data": parasite_data, "on_drawable": target == "drawable", "layer_index": layer_index}
+    return tool_result(operation, await run_in_gimp(cli_wrapper, f"parasite_{action}", params), start)
 
 
-def _list_image_parasites(image_path: Path) -> dict[str, Any]:
-    """List all parasites attached to an image."""
-    return ParasitesResult(
-        success=True,
-        operation="list_image",
-        message="Listed image parasites",
-        data={
-            "parasites": [],
-            "parasite_count": 0,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
+async def _animation_delay(image_path: str, default_ms: int, cli_wrapper: Any, start: float) -> dict[str, Any]:
+    """Frame delays: from the layer names of an XCF file, from the frames of other formats."""
+    operation = "get_animation_delay"
+    try:
+        params = file_params(image_path, None, writes=False)
+    except ValueError as exc:
+        return failure(operation, str(exc), start)
+    if Path(image_path).suffix.lower() == ".xcf":
+        payload = await run_in_gimp(cli_wrapper, "layer_delays", params)
+        if not payload["success"]:
+            return tool_result(operation, payload, start)
+        delays = payload["result"]["delays_ms"]
+    else:
+        from PIL import Image, ImageSequence
 
-
-def _list_drawable_parasites(image_path: Path) -> dict[str, Any]:
-    """List all parasites attached to a drawable."""
-    return ParasitesResult(
-        success=True,
-        operation="list_drawable",
-        message="Listed drawable parasites",
-        data={
-            "parasites": [],
-            "parasite_count": 0,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _attach_image_parasite(image_path: Path, name: str, data: str) -> dict[str, Any]:
-    """Attach a parasite to an image."""
-    return ParasitesResult(
-        success=True,
-        operation="attach_image",
-        message=f"Attached parasite '{name}' to image",
-        data={
-            "parasite_name": name,
-            "parasite_size_bytes": len(data),
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _attach_drawable_parasite(image_path: Path, name: str, data: str) -> dict[str, Any]:
-    """Attach a parasite to a drawable."""
-    return ParasitesResult(
-        success=True,
-        operation="attach_drawable",
-        message=f"Attached parasite '{name}' to drawable",
-        data={
-            "parasite_name": name,
-            "parasite_size_bytes": len(data),
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _detach_image_parasite(image_path: Path, name: str) -> dict[str, Any]:
-    """Detach a parasite from an image."""
-    return ParasitesResult(
-        success=True,
-        operation="detach_image",
-        message=f"Detached parasite '{name}' from image",
-        data={
-            "parasite_name": name,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _detach_drawable_parasite(image_path: Path, name: str) -> dict[str, Any]:
-    """Detach a parasite from a drawable."""
-    return ParasitesResult(
-        success=True,
-        operation="detach_drawable",
-        message=f"Detached parasite '{name}' from drawable",
-        data={
-            "parasite_name": name,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _get_image_parasite(image_path: Path, name: str) -> dict[str, Any]:
-    """Get parasite data from an image."""
-    return ParasitesResult(
-        success=True,
-        operation="get_image",
-        message=f"Retrieved parasite '{name}' from image",
-        data={
-            "parasite_name": name,
-            "parasite_data": None,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _get_drawable_parasite(image_path: Path, name: str) -> dict[str, Any]:
-    """Get parasite data from a drawable."""
-    return ParasitesResult(
-        success=True,
-        operation="get_drawable",
-        message=f"Retrieved parasite '{name}' from drawable",
-        data={
-            "parasite_name": name,
-            "parasite_data": None,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
-
-
-def _get_animation_delay(image_path: Path, delay_ms: int) -> dict[str, Any]:
-    """Get or set animation frame delay via parasite."""
-    from PIL import Image
-
-    current_delay = delay_ms
-    with Image.open(image_path) as img:
-        if "duration" in img.info:
-            current_delay = img.info["duration"]
-
-    return ParasitesResult(
-        success=True,
-        operation="get_animation_delay",
-        message=f"Animation frame delay: {current_delay}ms",
-        data={
-            "frame_delay_ms": current_delay,
-            "image_path": str(image_path),
-        },
-    ).model_dump()
+        try:
+            with Image.open(image_path) as img:
+                delays = [frame.info.get("duration") for frame in ImageSequence.Iterator(img)]
+        except OSError as exc:
+            return failure(operation, str(exc), start)
+    found = [d for d in delays if d is not None]
+    data = {"frame_delay_ms": found[0] if found else default_ms, "from_file": bool(found), "delays_ms": delays}
+    return tool_result(operation, {"success": True, "result": data}, start, f"Animation frame delay: {data['frame_delay_ms']}ms")
