@@ -47,11 +47,11 @@ If GIMP is detected, the server will use it for all image operations. If not, so
 
 ### Tutorial 1: Basic Image Resizing
 
-Resizing images is one of the most common operations. The gimp_transform portmanteau tool handles this along with other geometric transforms.
+Resizing images is one of the most common operations. The gimp_transform_tool portmanteau tool handles this along with other geometric transforms.
 
 ```python
 # Resize an image to 800x600 while maintaining aspect ratio
-gimp_transform(operation="resize", input_path="/path/to/input.jpg", output_path="/path/to/output.jpg", width=800, height=600)
+gimp_transform_tool(operation="resize", input_path="/path/to/input.jpg", output_path="/path/to/output.jpg", width=800, height=600)
 ```
 
 The result includes metadata about the operation: original dimensions, new dimensions, and the resampling method used.
@@ -62,37 +62,37 @@ Professional color correction follows a specific order of operations. Always cor
 
 ```python
 # Step 1: Fix exposure
-gimp_color(operation="brightness_contrast", input_path="/path/to/photo.jpg", output_path="/path/to/step1.jpg", brightness=0.1, contrast=0.2)
+gimp_color_tool(operation="brightness_contrast", input_path="/path/to/photo.jpg", output_path="/path/to/step1.jpg", brightness=0.1, contrast=0.2)
 
 # Step 2: Adjust white balance
-gimp_color(operation="levels", input_path="/path/to/step1.jpg", output_path="/path/to/step2.jpg", gamma=1.2)
+gimp_color_tool(operation="levels", input_path="/path/to/step1.jpg", output_path="/path/to/step2.jpg", gamma=1.2)
 
 # Step 3: Boost saturation
-gimp_color(operation="hue_saturation", input_path="/path/to/step2.jpg", output_path="/path/to/final.jpg", saturation=0.3)
+gimp_color_tool(operation="hue_saturation", input_path="/path/to/step2.jpg", output_path="/path/to/final.jpg", saturation=0.3)
 ```
 
 ### Tutorial 3: Applying Creative Filters
 
-GIMP MCP provides access to GIMP's rich filter library through the gimp_filter tool.
+GIMP MCP provides access to GIMP's rich filter library through the gimp_filter_tool tool.
 
 ```python
 # Apply a gaussian blur for background softening
-gimp_filter(operation="blur", input_path="/path/to/portrait.jpg", output_path="/path/to/blurred.jpg", method="gaussian", radius=5.0)
+gimp_filter_tool(operation="blur", input_path="/path/to/portrait.jpg", output_path="/path/to/blurred.jpg", method="gaussian", radius=5.0)
 
 # Apply artistic oilify effect
-gimp_filter(operation="artistic", input_path="/path/to/photo.jpg", output_path="/path/to/oil.jpg", effect="oilify")
+gimp_filter_tool(operation="artistic", input_path="/path/to/photo.jpg", output_path="/path/to/oil.jpg", effect="oilify")
 ```
 
 ### Tutorial 4: Layer-Based Editing
 
-For non-destructive editing, use the gimp_layer tool:
+For non-destructive editing, use the gimp_layer_tool tool:
 
 ```python
 # Create a new transparent layer
-gimp_layer(operation="create", input_path="/path/to/base.xcf", output_path="/path/to/layered.xcf", layer_name="Adjustments")
+gimp_layer_tool(operation="create", input_path="/path/to/base.xcf", output_path="/path/to/layered.xcf", layer_name="Adjustments")
 
 # Merge visible layers
-gimp_layer(operation="flatten", input_path="/path/to/layered.xcf", output_path="/path/to/merged.png")
+gimp_layer_tool(operation="flatten", input_path="/path/to/layered.xcf", output_path="/path/to/merged.png")
 ```
 
 ### Tutorial 5: Batch Processing a Directory
@@ -101,10 +101,10 @@ Process an entire directory of images with a single command:
 
 ```python
 # Resize all JPGs to 1024px wide
-gimp_batch(operation="resize", input_directory="/path/to/input", output_directory="/path/to/output", width=1024, file_pattern="*.jpg")
+gimp_batch_tool(operation="resize", input_directory="/path/to/input", output_directory="/path/to/output", width=1024, file_pattern="*.jpg")
 
 # Convert all PNGs to WebP
-gimp_batch(operation="convert", input_directory="/path/to/input", output_directory="/path/to/output", output_format="webp", quality=85)
+gimp_batch_tool(operation="convert", input_directory="/path/to/input", output_directory="/path/to/output", output_format="webp", quality=85)
 ```
 
 ### Tutorial 6: Image Analysis for Quality Control
@@ -113,10 +113,10 @@ Analyze image quality and detect potential issues:
 
 ```python
 # Comprehensive image quality analysis
-gimp_analysis(operation="quality", input_path="/path/to/photo.jpg")
+gimp_analysis_tool(operation="quality", input_path="/path/to/photo.jpg")
 
 # Compare two images
-gimp_analysis(operation="compare", input_path="/path/to/original.jpg", compare_path="/path/to/edited.jpg")
+gimp_analysis_tool(operation="compare", input_path="/path/to/original.jpg", compare_path="/path/to/edited.jpg")
 ```
 
 ### Tutorial 7: G'MIC Filters
@@ -125,13 +125,13 @@ G'MIC provides over 500 filters through a single integration point:
 
 ```python
 # List all filter categories
-gimp_gmic(operation="list_categories")
+gimp_gmic_tool(operation="list_categories")
 
 # Apply a specific filter with raw command
-gimp_gmic(operation="apply", filter_command="-fx_meteor")
+gimp_gmic_tool(operation="apply", filter_command="-fx_meteor")
 
 # Apply a named filter with parameters
-gimp_gmic(operation="apply_named", filter_name="blur_gaussian", filter_params={"radius": 10})
+gimp_gmic_tool(operation="apply_named", filter_name="blur_gaussian", filter_params={"radius": 10})
 ```
 
 ### Tutorial 8: ICC Color Management
@@ -140,16 +140,16 @@ Professional color-managed workflows:
 
 ```python
 # Get current color profile info
-gimp_color_management(operation="profile_info")
+gimp_color_management_tool(operation="profile_info")
 
 # Assign an ICC profile to an image
-gimp_color_management(operation="assign_profile", profile_path="/path/to/sRGB.icc")
+gimp_color_management_tool(operation="assign_profile", profile_path="/path/to/sRGB.icc")
 
 # Convert to another color space
-gimp_color_management(operation="convert_profile", profile_path="/path/to/AdobeRGB.icc")
+gimp_color_management_tool(operation="convert_profile", profile_path="/path/to/AdobeRGB.icc")
 
 # Enable soft proofing
-gimp_color_management(operation="soft_proofing", soft_proofing_enabled=True)
+gimp_color_management_tool(operation="soft_proofing", soft_proofing_enabled=True)
 ```
 
 ### Tutorial 9: PDB Direct Access
@@ -158,13 +158,13 @@ For operations not covered by portmanteau tools, use the universal PDB escape ha
 
 ```python
 # Select all
-gimp_pdb(procedure="gimp_selection_all")
+gimp_pdb_tool(procedure="gimp_selection_all")
 
 # Apply Gaussian blur via PDB
-gimp_pdb(procedure="plug_in_gauss", args=[0, 1, 5.0, 5.0, 0])
+gimp_pdb_tool(procedure="plug_in_gauss", args=[0, 1, 5.0, 5.0, 0])
 
 # Get image dimensions
-gimp_pdb(procedure="gimp_image_width", args=[image_id])
+gimp_pdb_tool(procedure="gimp_image_width", args=[image_id])
 ```
 
 ### Tutorial 10: Animation and GIF Export
@@ -173,13 +173,13 @@ Create and export frame-based animations:
 
 ```python
 # List frames in an animated XCF
-gimp_animation(operation="list_frames", image_path="/path/to/animation.xcf")
+gimp_animation_tool(operation="list_frames", image_path="/path/to/animation.xcf")
 
 # Set frame delay
-gimp_animation(operation="set_frame_delay", image_path="/path/to/animation.xcf", frame_delay_ms=150)
+gimp_animation_tool(operation="set_frame_delay", image_path="/path/to/animation.xcf", frame_delay_ms=150)
 
 # Export as animated GIF
-gimp_animation(operation="export_gif", image_path="/path/to/animation.xcf", output_path="/path/to/output.gif", loop_forever=True, dither=True)
+gimp_animation_tool(operation="export_gif", image_path="/path/to/animation.xcf", output_path="/path/to/output.gif", loop_forever=True, dither=True)
 ```
 
 ## Advanced Workflows
@@ -198,7 +198,7 @@ Generate images using AI models with post-processing in GIMP:
 Create PBR (Physically Based Rendering) material packs from source textures:
 
 ```python
-gimp_batch(operation="pbr_pack", input_directory="/path/to/textures", output_directory="/path/to/pbr", map_size=2048, pack_prefix="brick")
+gimp_batch_tool(operation="pbr_pack", input_directory="/path/to/textures", output_directory="/path/to/pbr", map_size=2048, pack_prefix="brick")
 ```
 
 ### Cross-Server Integration
@@ -216,7 +216,7 @@ Bridging with other MCP servers for extended workflows:
 ### Caching
 The server maintains a result cache to speed up repeated operations. Clear the cache with:
 ```python
-gimp_system(operation="cache", cache_action="clear")
+gimp_system_tool(operation="cache", cache_action="clear")
 ```
 
 ### Parallel Processing
@@ -254,70 +254,70 @@ All file operations are restricted to directories listed in `ALLOWED_DIRECTORIES
 
 ## API Reference Summary
 
-### gimp_file
+### gimp_file_tool
 Operations: load, save, convert, info, validate, list_formats
 Parameters: input_path, output_path, format, quality (1-100), compression (0-9), progressive
 
-### gimp_transform
+### gimp_transform_tool
 Operations: resize, crop, rotate, flip, scale, perspective, autocrop
 Parameters: width, height, maintain_aspect, x, y, degrees, direction, fill_color
 
-### gimp_color
+### gimp_color_tool
 Operations: brightness_contrast, levels, curves, hue_saturation, color_balance, desaturate, auto
 Parameters: brightness (-1 to 1), contrast (-1 to 1), hue (-180 to 180), saturation (-1 to 1), lightness (-1 to 1), gamma (0.1 to 10.0)
 
-### gimp_filter
+### gimp_filter_tool
 Operations: blur, sharpen, noise, edge_detect, artistic, enhance, distort
 Parameters: radius (pixels), amount (0 to 1), method, effect
 
-### gimp_layer
+### gimp_layer_tool
 Operations: create, duplicate, delete, merge, flatten, reorder, info
 Parameters: layer_name, layer_index, opacity (0-100), blend_mode, visible
 
-### gimp_analysis
+### gimp_analysis_tool
 Operations: quality, statistics, histogram, compare, detect_issues, report
 Parameters: compare_path, include_histogram, analysis_type, report_format
 
-### gimp_batch
+### gimp_batch_tool
 Operations: resize, convert, process, watermark, rename, optimize, pbr_pack
 Parameters: input_directory, output_directory, file_pattern, width, height, output_format, quality
 
-### gimp_system
+### gimp_system_tool
 Operations: status, help, diagnostics, cache, config, performance, tools, version
 Parameters: topic, level, cache_action
 
-### gimp_pdb
+### gimp_pdb_tool
 Any GIMP PDB procedure by name
 Parameters: procedure (string), args (list)
 
-### gimp_gmic
+### gimp_gmic_tool
 Operations: list_categories, apply, apply_named, list_filters
 Parameters: filter_command, filter_name, filter_params
 
-### gimp_gegl
+### gimp_gegl_tool
 Operations: list_ops, apply
 Parameters: operation_name, config_string
 
-### gimp_color_management
+### gimp_color_management_tool
 Operations: profile_info, assign_profile, convert_profile, get_effective_profile, soft_proofing, simulation_profile, list_profiles
 Parameters: profile_path, soft_proofing_enabled
 
-### gimp_animation
+### gimp_animation_tool
 Operations: list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count
 Parameters: frame_delay_ms, frame_index, loop_forever, dither
 
-### gimp_workspace
+### gimp_workspace_tool
 Operations: list_images, current_image, undo, redo, undo_group, metadata, resolution, unit
 Parameters: image_id, xresolution, yresolution, unit
 
-### gimp_channel
+### gimp_channel_tool
 Operations: create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info
 Parameters: channel_name, width, height, color, opacity
 
-### gimp_paths
+### gimp_paths_tool
 Operations: create, delete, list, stroke, import_svg, export_svg, set_name, get_points
 Parameters: svg_path, path_name, new_name
 
-### gimp_parasites
+### gimp_parasites_tool
 Operations: list_image, list_drawable, attach_image, attach_drawable, detach_image, detach_drawable, get_image, get_drawable, get_animation_delay
 Parameters: parasite_name, parasite_data, frame_delay_ms

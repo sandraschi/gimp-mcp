@@ -10,23 +10,23 @@ The server follows the FastMCP 3.4 SOTA (State of the Art) architecture with por
 
 ### Tool Domains
 
-1. **gimp_file**: File I/O operations — load, save, convert, info, validate, list_formats
-2. **gimp_transform**: Geometric transforms — resize, crop, rotate, flip, scale, perspective, autocrop
-3. **gimp_color**: Color adjustments — brightness_contrast, levels, curves, hue_saturation, color_balance, desaturate, auto
-4. **gimp_filter**: Image filters — blur, sharpen, noise, edge_detect, artistic, enhance, distort
-5. **gimp_layer**: Layer management — create, duplicate, delete, merge, flatten, reorder, info
-6. **gimp_analysis**: Image analysis — quality, statistics, histogram, compare, detect_issues, report
-7. **gimp_batch**: Batch processing — resize, convert, process, watermark, rename, optimize, pbr_pack
-8. **gimp_system**: System operations — status, help, diagnostics, cache, config, performance, tools, version
-9. **gimp_paths**: Vector path operations — create, delete, list, stroke, import_svg, export_svg, set_name, get_points
-10. **gimp_parasites**: XCF metadata operations — list, attach, detach, get
-11. **gimp_gmic**: G'MIC filter integration — list_categories, apply, apply_named, list_filters
-12. **gimp_gegl**: GEGL operation wrapper — list_ops, apply
-13. **gimp_color_management**: ICC color management — profile_info, assign_profile, convert_profile, soft_proofing
-14. **gimp_workspace**: Image workspace management — list_images, current_image, undo, redo, metadata, resolution
-15. **gimp_channel**: Channel management — create, delete, list, set_color, set_opacity, duplicate
-16. **gimp_pdb**: Direct PDB procedure call — universal escape hatch to any of 1000+ GIMP procedures
-17. **gimp_animation**: Frame-based animation — list_frames, set_frame_delay, export_gif, frame_count
+1. **gimp_file_tool**: File I/O operations - load, save, convert, info, validate, list_formats
+2. **gimp_transform_tool**: Geometric transforms - resize, crop, rotate, flip, scale, perspective, autocrop
+3. **gimp_color_tool**: Color adjustments - brightness_contrast, levels, curves, hue_saturation, color_balance, desaturate, auto
+4. **gimp_filter_tool**: Image filters - blur, sharpen, noise, edge_detect, artistic, enhance, distort
+5. **gimp_layer_tool**: Layer management - create, duplicate, delete, merge, flatten, reorder, info
+6. **gimp_analysis_tool**: Image analysis - quality, statistics, histogram, compare, detect_issues, report
+7. **gimp_batch_tool**: Batch processing - resize, convert, process, watermark, rename, optimize, pbr_pack
+8. **gimp_system_tool**: System operations - status, help, diagnostics, cache, config, performance, tools, version
+9. **gimp_paths_tool**: Vector path operations - create, delete, list, stroke, import_svg, export_svg, set_name, get_points
+10. **gimp_parasites_tool**: XCF metadata operations - list, attach, detach, get
+11. **gimp_gmic_tool**: G'MIC filter integration - list_categories, apply, apply_named, list_filters
+12. **gimp_gegl_tool**: GEGL operation wrapper - list_ops, apply
+13. **gimp_color_management_tool**: ICC color management - profile_info, assign_profile, convert_profile, soft_proofing
+14. **gimp_workspace_tool**: Image workspace management - list_images, current_image, undo, redo, metadata, resolution
+15. **gimp_channel_tool**: Channel management - create, delete, list, set_color, set_opacity, duplicate
+16. **gimp_pdb_tool**: Direct PDB procedure call - universal escape hatch to any of 1000+ GIMP procedures
+17. **gimp_animation_tool**: Frame-based animation - list_frames, set_frame_delay, export_gif, frame_count
 
 ### Response Format
 
@@ -48,7 +48,7 @@ On failure, include `error` field with descriptive message. All responses includ
 The recommended workflow for image editing:
 
 1. **Validate**: Check input file exists and is accessible
-2. **Load**: Use `gimp_file` with operation=info to inspect image metadata
+2. **Load**: Use `gimp_file_tool` with operation=info to inspect image metadata
 3. **Transform**: Apply geometric corrections first (resize, crop, rotate)
 4. **Color**: Adjust levels and color balance before applying filters
 5. **Filter**: Apply creative or corrective filters

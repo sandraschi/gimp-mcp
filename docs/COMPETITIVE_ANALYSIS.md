@@ -41,7 +41,7 @@ See [ROADMAP.md](ROADMAP.md).
 
 - **Replacing GIMP UI** — agents augment GIMP, not rebuild it
 - **Cloud-only image APIs as primary path** — local-first GIMP + optional AI gen
-- **One tool per PDB procedure** — portmanteau + `gimp_pdb` escape hatch instead
+- **One tool per PDB procedure** - portmanteau + `gimp_pdb_tool` escape hatch instead
 
 ## Architecture comparison
 
