@@ -7,7 +7,7 @@
 
 # Performance Settings
 max_concurrent_processes: 3
-process_timeout: 30
+process_timeout: 120
 
 # File Handling
 # temp_directory: "D:\\Dev\\repos\\gimp-mcp\\tmp"

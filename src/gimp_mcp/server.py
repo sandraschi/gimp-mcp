@@ -165,7 +165,9 @@ class GimpMcpServer:
 
         from .tools.agent_lab_registration import register_agent_lab_tools
         from .tools.pdb_proxy import gimp_pdb as _gimp_pdb
+        from .tools.portmanteau_registration import register_portmanteau_tools
 
+        register_portmanteau_tools(app, self.interaction_manager, self.cli_wrapper, self.config)
         register_agent_lab_tools(app, self.interaction_manager, self.config)
 
         @app.tool(annotations={"destructiveHint": True}, version="4.1.0")

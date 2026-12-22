@@ -33,7 +33,8 @@ async def gimp_file(
     quality: int = 95,
     metadata: bool = True,
     overwrite: bool = False,
-    compression: str | None = None,
+    compression: int | str | None = None,
+    progressive: bool = False,
     # Injected dependencies
     cli_wrapper: Any = None,
     config: Any = None,
@@ -207,6 +208,7 @@ async def gimp_file(
                 metadata,
                 overwrite,
                 compression,
+                progressive,
                 cli_wrapper,
                 config,
             )
@@ -219,6 +221,7 @@ async def gimp_file(
                 metadata,
                 overwrite,
                 compression,
+                progressive,
                 cli_wrapper,
                 config,
             )
@@ -237,6 +240,7 @@ async def gimp_file(
         # Add execution time
         execution_time = (time.time() - start_time) * 1000
         if isinstance(result, dict):
+            result["operation"] = operation
             result["execution_time_ms"] = round(execution_time, 2)
         else:
             result.execution_time_ms = round(execution_time, 2)
@@ -387,7 +391,8 @@ async def _save_image(
     quality: int,
     preserve_metadata: bool,
     overwrite: bool,
-    compression: str | None,
+    compression: int | str | None,
+    progressive: bool,
     cli_wrapper: Any,
     config: Any,
 ) -> dict[str, Any]:
@@ -423,13 +428,16 @@ async def _save_image(
         if format in ("jpg", "jpeg"):
             save_kwargs["quality"] = quality
             save_kwargs["optimize"] = True
+            save_kwargs["progressive"] = progressive
             if img.mode == "RGBA":
                 img = img.convert("RGB")
         elif format == "webp":
             save_kwargs["quality"] = quality
             save_kwargs["method"] = 6  # Best compression
         elif format == "png":
-            if compression == "none":
+            if isinstance(compression, int):
+                save_kwargs["compress_level"] = compression
+            elif compression == "none":
                 save_kwargs["compress_level"] = 0
             elif compression == "fast":
                 save_kwargs["compress_level"] = 1
@@ -470,7 +478,8 @@ async def _convert_image(
     quality: int,
     preserve_metadata: bool,
     overwrite: bool,
-    compression: str | None,
+    compression: int | str | None,
+    progressive: bool,
     cli_wrapper: Any,
     config: Any,
 ) -> dict[str, Any]:
@@ -497,6 +506,7 @@ async def _convert_image(
         preserve_metadata,
         overwrite,
         compression,
+        progressive,
         cli_wrapper,
         config,
     )

@@ -462,18 +462,7 @@ def _color_balance(
     midtones = 1.0 - shadows - highlights
     midtones = np.clip(midtones, 0, 1)
 
-    # Apply adjustments per tonal range
-    for i, (cr, _mg, _yb) in enumerate([(cyan_red, magenta_green, yellow_blue)]):
-        for _j, (adj, mask) in enumerate(zip([cr[0], cr[1], cr[2]], [shadows, midtones, highlights], strict=False)):
-            # cr affects R, mg affects G, yb affects B
-            if i == 0:  # cyan_red -> R channel
-                arr[:, :, 0] += adj * 2.55 * mask
-            elif i == 1:  # magenta_green -> G channel
-                arr[:, :, 1] += adj * 2.55 * mask
-            else:  # yellow_blue -> B channel
-                arr[:, :, 2] += adj * 2.55 * mask
-
-    # Simpler approach: apply each axis to its corresponding channel
+    # Apply each axis to its corresponding channel
     for j, mask in enumerate([shadows, midtones, highlights]):
         arr[:, :, 0] += cyan_red[j] * 2.55 * mask
         arr[:, :, 1] += magenta_green[j] * 2.55 * mask

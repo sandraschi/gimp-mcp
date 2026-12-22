@@ -82,7 +82,7 @@ class GimpConfig(BaseModel):
     # Performance Settings
     max_concurrent_processes: int = Field(default=3, ge=1, le=10, description="Maximum number of concurrent GIMP processes")
 
-    process_timeout: int = Field(default=30, ge=5, le=300, description="Timeout for GIMP operations in seconds")
+    process_timeout: int = Field(default=120, ge=5, le=300, description="Timeout for GIMP operations in seconds (a first start scans all plug-ins, about 40 s)")
 
     # File Handling
     temp_directory: str = Field(default_factory=lambda: tempfile.gettempdir(), description="Directory for temporary files")
@@ -371,7 +371,7 @@ def create_default_config_file(config_path: str | Path) -> None:
 
 # Performance Settings
 max_concurrent_processes: 3  # Number of concurrent GIMP processes
-process_timeout: 30          # Timeout for operations in seconds
+process_timeout: 120         # Timeout for operations in seconds
 
 # File Handling
 temp_directory: "/tmp"       # Directory for temporary files (auto-detected)

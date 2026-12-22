@@ -37,7 +37,7 @@ def register_agent_lab_tools(
             config=config,
         )
 
-    @app.tool(annotations={"readOnlyHint": True}, version="4.2.0")
+    @app.tool(annotations={"readOnlyHint": False, "destructiveHint": True}, version="4.2.0")
     async def gimp_render_tool(
         operation: Annotated[
             str,
@@ -104,7 +104,7 @@ def register_agent_lab_tools(
             target_platform=target_platform,
         )
 
-    @app.tool(annotations={"readOnlyHint": True}, version="4.3.0")
+    @app.tool(annotations={"readOnlyHint": False, "destructiveHint": True}, version="4.3.0")
     async def gimp_import_tool(
         operation: Annotated[
             str,
@@ -136,7 +136,7 @@ def register_agent_lab_tools(
             normalize_size=normalize_size,
         )
 
-    @app.tool(annotations={"readOnlyHint": True}, version="4.3.0")
+    @app.tool(annotations={"readOnlyHint": False, "destructiveHint": True}, version="4.3.0")
     async def gimp_vision_refine_tool(
         operation: Annotated[
             str,
@@ -156,7 +156,7 @@ def register_agent_lab_tools(
             target_platform=target_platform,
         )
 
-    @app.tool(annotations={"readOnlyHint": True}, version="4.5.0")
+    @app.tool(annotations={"readOnlyHint": False, "destructiveHint": True}, version="4.5.0")
     async def gimp_sim_art_tool(
         operation: Annotated[
             str,

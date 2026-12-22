@@ -23,6 +23,11 @@ class WorkspaceResult(BaseModel):
     error: str | None = None
 
 
+def _as_dict(result: Any) -> dict[str, Any]:
+    """Tool results must be objects; list operations return a bare list."""
+    return result if isinstance(result, dict) else {"items": result}
+
+
 def _make_workspace_fu(operation: str, image_id: int | None, **kw: Any) -> str:
     """Generate Python-Fu code for a workspace operation.
 
@@ -399,7 +404,7 @@ async def gimp_workspace(
                 success=payload.get("success", False),
                 operation=operation,
                 message=f"Workspace {operation} completed" if payload.get("success") else f"Workspace {operation} failed",
-                data=payload.get("result", payload.get("data", {})),
+                data=_as_dict(payload.get("result", payload.get("data", {}))),
                 execution_time_ms=round(execution_time, 2),
                 error=payload.get("error"),
             ).model_dump()
