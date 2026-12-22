@@ -15,6 +15,8 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 
 class GimpDetector:
     """
@@ -35,7 +37,7 @@ class GimpDetector:
         self.logger.info(f"Detecting GIMP installation on {self.system}")
 
         if self.system == "windows":
-            return self._detect_windows()
+            return self._prefer_console(self._detect_windows())
         elif self.system == "darwin":  # macOS
             return self._detect_macos()
         elif self.system == "linux":
@@ -43,6 +45,15 @@ class GimpDetector:
         else:
             self.logger.warning(f"Unsupported platform: {self.system}")
             return None
+
+    @staticmethod
+    def _prefer_console(path: str | None) -> str | None:
+        """gimp-console-3.exe next to gimp-3.exe. With gimp-3.exe every Python plug-in opens a terminal window."""
+        if path and Path(path).name.lower() in ("gimp-3.exe", "gimp-3.0.exe"):
+            console = Path(path).with_name("gimp-console-3.exe")
+            if console.is_file():
+                return str(console)
+        return path
 
     def _detect_windows(self) -> str | None:
         """
@@ -103,6 +114,7 @@ class GimpDetector:
                 capture_output=True,
                 text=True,
                 timeout=10,
+                creationflags=NO_WINDOW,
             )
             path = result.stdout.strip()
             if path and path.lower().endswith("gimp-3.exe") and os.path.exists(path):
@@ -218,7 +230,7 @@ class GimpDetector:
             try:
                 # Use 'where' on Windows, 'which' on Unix-like systems
                 cmd = "where" if self.system == "windows" else "which"
-                result = subprocess.run([cmd, exe_name], shell=False, capture_output=True, text=True, timeout=10)
+                result = subprocess.run([cmd, exe_name], shell=False, capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW)
 
                 if result.returncode == 0 and result.stdout.strip():
                     path = result.stdout.strip().split("\n")[0]  # Take first result
@@ -276,7 +288,7 @@ class GimpDetector:
         """
         try:
             # Run GIMP with version flag
-            result = subprocess.run([executable_path, "--version"], shell=False, capture_output=True, text=True, timeout=30)
+            result = subprocess.run([executable_path, "--version"], shell=False, capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
 
             if result.returncode != 0:
                 raise RuntimeError(f"GIMP version check failed: {result.stderr}")
