@@ -1,5 +1,38 @@
 [
   {
+    "id": "film_poster",
+    "name": "Rocket film poster",
+    "description": "From photo to finished film poster in 25 steps: the rocket is cut out, a giant sun rises behind it, mist rolls in, and the title and credits go on top.",
+    "sample": "rocket.jpg",
+    "steps": [
+      {"label": "Crop to a poster format", "tool": "gimp_transform_tool", "params": {"operation": "crop", "x": 180, "y": 0, "width": 284, "height": 426, "input_path": "{input}", "output_path": "{out}/01_crop.png"}},
+      {"label": "Smooth out the noise", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "noise-reduction", "config_string": "{\"iterations\": 6}", "input_path": "{previous}", "output_path": "{out}/02_smooth.png"}},
+      {"label": "Enlarge to 1200 x 1800", "tool": "gimp_transform_tool", "params": {"operation": "resize", "width": 1200, "height": 1800, "input_path": "{previous}", "output_path": "{out}/03_large.png"}},
+      {"label": "Paint it with a broad brush", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "oilify", "config_string": "{\"mask-radius\": 7, \"exponent\": 6, \"intensities\": 64}", "merge": true, "input_path": "{previous}", "output_path": "{out}/04_paint.xcf"}},
+      {"label": "Copy the photo to a second layer", "tool": "gimp_layer_tool", "params": {"operation": "duplicate", "layer_index": 0, "layer_name": "Rocket", "input_path": "{previous}", "output_path": "{out}/05_copy.xcf"}},
+      {"label": "Draw a selection around the nose cone", "tool": "gimp_pdb_tool", "params": {"procedure": "gimp-image-select-ellipse", "args": ["$image", 2, 555, 534, 93, 252], "input_path": "{previous}", "output_path": "{out}/06_select.xcf"}},
+      {"label": "Invert it, so the nose stays whole", "tool": "gimp_pdb_tool", "params": {"procedure": "gimp-selection-invert", "args": ["$image"], "input_path": "{previous}", "output_path": "{out}/07_invert.xcf"}},
+      {"label": "Cut the blue sky out of the copy", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "color-to-alpha", "config_string": "{\"color\": \"#34486f\", \"transparency-threshold\": 0.12, \"opacity-threshold\": 0.2}", "layer_index": 0, "merge": true, "input_path": "{previous}", "output_path": "{out}/08_cutout.xcf"}},
+      {"label": "Release the selection", "tool": "gimp_pdb_tool", "params": {"procedure": "gimp-selection-none", "args": ["$image"], "input_path": "{previous}", "output_path": "{out}/09_free.xcf"}},
+      {"label": "Slide an orange sheet behind the rocket", "tool": "gimp_layer_tool", "params": {"operation": "create", "layer_name": "Sun", "layer_index": 1, "fill_color": "#ffa040", "blend_mode": "lighten-only", "input_path": "{previous}", "output_path": "{out}/10_sheet.xcf"}},
+      {"label": "Paint the lower half red", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"shape\": \"horizontal\", \"color\": \"#d02850\", \"radius\": 1.0, \"softness\": 0.0, \"y\": 0.17}", "layer_index": 1, "input_path": "{previous}", "output_path": "{out}/11_red.xcf"}},
+      {"label": "Blend the two into a sunset", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "gaussian-blur", "config_string": "{\"std-dev-x\": 0, \"std-dev-y\": 170}", "layer_index": 1, "input_path": "{previous}", "output_path": "{out}/12_sunset.xcf"}},
+      {"label": "Trim the sheet to a giant sun", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"color\": \"#000000\", \"radius\": 0.72, \"softness\": 0.015, \"proportion\": 0.0, \"y\": 0.47}", "layer_index": 1, "input_path": "{previous}", "output_path": "{out}/13_sun.xcf"}},
+      {"label": "Turn the sky to deep night", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"color\": \"#050818\", \"radius\": 1.7, \"softness\": 1.0, \"gamma\": 1.0, \"y\": 0.8}", "layer_index": 2, "input_path": "{previous}", "output_path": "{out}/14_night.xcf"}},
+      {"label": "Light up the lamps", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "bloom", "config_string": "{\"threshold\": 60, \"softness\": 25, \"radius\": 30, \"strength\": 45}", "layer_index": 0, "input_path": "{previous}", "output_path": "{out}/15_lamps.xcf"}},
+      {"label": "Add a dark layer for mist", "tool": "gimp_layer_tool", "params": {"operation": "create", "layer_name": "Mist", "layer_index": 0, "fill_color": "black", "blend_mode": "screen", "input_path": "{previous}", "output_path": "{out}/16_mist.xcf"}},
+      {"label": "Fill it with clouds", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "noise-solid", "config_string": "{\"x-size\": 2.0, \"y-size\": 6.0, \"detail\": 7}", "input_path": "{previous}", "output_path": "{out}/17_clouds.xcf"}},
+      {"label": "Keep the mist near the ground", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"shape\": \"horizontal\", \"color\": \"#000000\", \"radius\": 0.75, \"softness\": 0.9, \"gamma\": 1.0, \"y\": 0.95}", "input_path": "{previous}", "output_path": "{out}/18_ground.xcf"}},
+      {"label": "Let the mist drift", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "gaussian-blur", "config_string": "{\"std-dev-x\": 10, \"std-dev-y\": 60}", "input_path": "{previous}", "output_path": "{out}/19_drift.xcf"}},
+      {"label": "Flatten the layers", "tool": "gimp_layer_tool", "params": {"operation": "flatten", "input_path": "{previous}", "output_path": "{out}/20_flat.png"}},
+      {"label": "Sprinkle film grain", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "noise-hsv", "config_string": "{\"holdness\": 2, \"hue-distance\": 0, \"saturation-distance\": 0.02, \"value-distance\": 0.06}", "input_path": "{previous}", "output_path": "{out}/21_grain.png"}},
+      {"label": "Darken the foot for the credits", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"shape\": \"horizontal\", \"color\": \"#050818\", \"radius\": 1.8, \"softness\": 0.2, \"gamma\": 1.0, \"y\": 0.36}", "input_path": "{previous}", "output_path": "{out}/22_foot.png"}},
+      {"label": "Set the title", "tool": "gimp_layer_tool", "params": {"operation": "add_text", "text": "L I F T O F F", "font": "Impact", "font_size": 250, "color": "#fff1dc", "position": "top", "margin": 150, "input_path": "{previous}", "output_path": "{out}/23_title.png"}},
+      {"label": "Add the tagline", "tool": "gimp_layer_tool", "params": {"operation": "add_text", "text": "S O M E   G O O D B Y E S   N E E D   A   C O U N T D O W N", "font": "Sans-serif", "font_size": 30, "color": "#ffc48a", "position": "top", "margin": 85, "input_path": "{previous}", "output_path": "{out}/24_tagline.png"}},
+      {"label": "Add the credits", "tool": "gimp_layer_tool", "params": {"operation": "add_text", "text": "A   G I M P   M C P   P I C T U R E\nPAINTED WITH OILIFY   ·   SUNRISE BY VIGNETTE   ·   MIST BY SOLID NOISE", "font": "Sans-serif", "font_size": 24, "color": "#ffe6c8", "position": "bottom", "margin": 22, "input_path": "{previous}", "output_path": "{out}/25_film_poster.png"}}
+    ]
+  },
+  {
     "id": "cinematic_dusk",
     "name": "Cinematic dusk",
     "description": "Turns a plain launch pad photo into a film still: open shadows, cold sky, glowing lamps and a dark frame.",

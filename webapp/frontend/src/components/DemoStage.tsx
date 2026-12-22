@@ -190,7 +190,11 @@ export default function DemoStage({ run, onRestart, onClose }: Props) {
                     )}
                   </span>
                   <span className={result || i === selected ? "text-zinc-100" : "text-zinc-400"}>{step.label}</span>
-                  {result && <span className="ml-auto text-xs tabular-nums text-zinc-400">{result.seconds} s</span>}
+                  {result && (
+                    <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-zinc-400">
+                      {result.seconds} s
+                    </span>
+                  )}
                 </button>
               </li>
             );
