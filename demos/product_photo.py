@@ -1,26 +1,34 @@
-"""Product photo pipeline: remove BG → drop shadow → reflection → export.
+"""Product photo pipeline: trim, auto levels, sharpen, export with thumbnail.
 
-For e-commerce product photography. Requires alpha channel support.
+Works on image files and needs no running GIMP. Background removal and drop
+shadow are not included: no gimp-mcp tool implements them yet.
 """
 
 STEPS = [
-    ("snapshot_before", "Capture before snapshot", "gimp_snapshot_tool", {"max_size": 512}),
-    ("add_alpha", "Add alpha channel for transparency", "gimp_layer",
-     {"operation": "add_alpha"}),
-    ("remove_bg", "Remove white/light background by color", "gimp_color",
-     {"operation": "select_by_color", "color": "white", "threshold": 30}),
-    ("delete_bg", "Delete selected background", "gimp_layer",
-     {"operation": "delete_selection"}),
-    ("deselect", "Clear selection", "gimp_workspace",
-     {"operation": "select_none"}),
-    ("add_drop_shadow", "Add realistic drop shadow", "gimp_filter",
-     {"operation": "drop_shadow", "offset_x": 5, "offset_y": 5, "blur_radius": 8}),
-    ("snapshot_mid", "Capture mid-process snapshot", "gimp_snapshot_tool", {"max_size": 512}),
-    ("flatten", "Flatten layers for export", "gimp_layer", {"operation": "flatten"}),
-    ("export", "Export with transparency", "gimp_file",
-     {"operation": "save", "output_path": "output_product_clean.png"}),
-    ("export_thumbnail", "Export JPEG thumbnail", "gimp_file",
-     {"operation": "save", "output_path": "output_product_thumb.jpg"}),
-    ("snapshot_after", "Capture after snapshot", "gimp_snapshot_tool", {"max_size": 512}),
+    (
+        "trim",
+        "Trim empty border",
+        "gimp_transform_tool",
+        {"operation": "autocrop", "input_path": "{input}", "output_path": "{out}/1_trim.png"},
+    ),
+    (
+        "levels",
+        "Auto levels",
+        "gimp_color_tool",
+        {"operation": "auto_levels", "input_path": "{out}/1_trim.png", "output_path": "{out}/2_levels.png"},
+    ),
+    (
+        "sharpen",
+        "Sharpen details",
+        "gimp_filter_tool",
+        {"operation": "sharpen", "input_path": "{out}/2_levels.png", "output_path": "{out}/product.png", "amount": 1.0},
+    ),
+    (
+        "thumbnail",
+        "Export JPEG thumbnail",
+        "gimp_transform_tool",
+        {"operation": "resize", "input_path": "{out}/product.png", "output_path": "{out}/product_thumb.jpg", "width": 320, "height": 320},
+    ),
+    ("check", "Check for image issues", "gimp_analysis_tool", {"operation": "detect_issues", "input_path": "{out}/product.png"}),
 ]
-DESCRIPTION = "E-commerce product photo: remove background → drop shadow → reflection → export PNG + JPEG thumbnail."
+DESCRIPTION = "E-commerce product photo: trim, auto levels, sharpen, then export PNG and JPEG thumbnail."

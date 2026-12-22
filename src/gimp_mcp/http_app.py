@@ -13,6 +13,7 @@ import asyncio
 import json
 import logging
 import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -143,25 +144,63 @@ async def _api_skills_list(_request: Request) -> Response:
 _DEMOS_DIR = Path(__file__).resolve().parent.parent.parent / "demos"
 
 
+def _load_demo(py_file: Path) -> Any:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(py_file.stem, py_file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _make_sample_image(folder: Path) -> Path:
+    """Draw a test picture so demos run without the user supplying one."""
+    from PIL import Image, ImageDraw
+
+    img = Image.linear_gradient("L").resize((800, 600)).convert("RGB")
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((250, 150, 550, 450), fill=(210, 90, 60))
+    draw.rectangle((330, 230, 470, 370), fill=(60, 130, 200))
+    path = folder / "sample_input.png"
+    img.save(path)
+    return path
+
+
+async def _call_tool_data(tool: str, params: dict[str, Any]) -> tuple[Any, bool]:
+    """Call an MCP tool in this process; return its decoded result and error flag."""
+    result = await _mcp.call_tool(tool, params)
+    mcp_result = result.to_mcp_result()
+    is_error = False
+    if isinstance(mcp_result, tuple) and len(mcp_result) >= 2:
+        content_list = mcp_result[0]
+        is_error = mcp_result[1] is True
+    else:
+        content_list = getattr(result, "content", [])
+    if not content_list:
+        return None, is_error
+    text = getattr(content_list[0], "text", str(content_list[0]))
+    try:
+        return json.loads(text), is_error
+    except Exception:
+        return {"output": text}, is_error
+
+
 @_mcp.custom_route("/api/demos", methods=["GET"])
 async def _api_demos_list(_request: Request) -> Response:
     """List available demo scripts with descriptions and step counts."""
     demos = []
     if _DEMOS_DIR.is_dir():
-        import importlib.util
-
         for py_file in sorted(_DEMOS_DIR.glob("*.py")):
             if py_file.stem.startswith("_"):
                 continue
             try:
-                spec = importlib.util.spec_from_file_location(py_file.stem, py_file)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
+                mod = _load_demo(py_file)
                 demos.append(
                     {
                         "id": py_file.stem,
                         "description": getattr(mod, "DESCRIPTION", ""),
                         "steps": len(getattr(mod, "STEPS", [])),
+                        "not_implemented": getattr(mod, "NOT_IMPLEMENTED", ""),
                         "file": py_file.name,
                     }
                 )
@@ -172,67 +211,64 @@ async def _api_demos_list(_request: Request) -> Response:
 
 @_mcp.custom_route("/api/demos/run", methods=["POST"])
 async def _api_demo_run(request: Request) -> Response:
-    """Run a demo by name. POST body: {"demo_id": "portrait_retouch"}"""
+    """Run a demo by name. POST body: {"demo_id": "portrait_retouch", "input_path": "optional image"}.
+
+    Step parameters may use {input} (the image) and {out} (a fresh output folder).
+    """
     body = await request.json()
     demo_id = body.get("demo_id", "") if body else ""
     if not demo_id:
         return JSONResponse({"success": False, "error": "demo_id required"}, status_code=400)
 
     py_file = _DEMOS_DIR / f"{demo_id}.py"
-    if not py_file.is_file():
+    if py_file.parent != _DEMOS_DIR or not py_file.is_file():
         return JSONResponse({"success": False, "error": f"Demo '{demo_id}' not found"}, status_code=404)
 
-    import importlib.util
-    import json as _json
-    import traceback as _tb
-    import urllib.request as _ur
-
-    spec = importlib.util.spec_from_file_location(demo_id, py_file)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-
+    mod = _load_demo(py_file)
     steps = getattr(mod, "STEPS", [])
-    port = os.environ.get("MCP_PORT", "10773")
-    api_base = f"http://127.0.0.1:{port}/api/v1/tool"
+    if not steps:
+        reason = getattr(mod, "NOT_IMPLEMENTED", "This demo is a command-line script.")
+        return JSONResponse({"success": False, "error": f"not_implemented: {reason}"}, status_code=501)
+
+    out_dir = Path(tempfile.mkdtemp(prefix=f"gimp_demo_{demo_id}_"))
+    input_path = body.get("input_path") or str(await asyncio.to_thread(_make_sample_image, out_dir))
+    places = {"{input}": input_path, "{out}": str(out_dir)}
+
     results = []
-
     for step_name, step_label, tool, params in steps:
+        filled = {}
+        for key, value in params.items():
+            if isinstance(value, str):
+                for mark, path in places.items():
+                    value = value.replace(mark, path)
+            filled[key] = value
         try:
-            payload = _json.dumps({"tool": tool, "arguments": params}).encode()
-            req = _ur.Request(
-                api_base,
-                data=payload,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with await asyncio.to_thread(_ur.urlopen, req, timeout=120) as resp:
-                result = _json.loads(resp.read())
-            results.append(
-                {
-                    "step": step_name,
-                    "label": step_label,
-                    "success": result.get("success", False),
-                    "has_snapshot": "image_base64" in result,
-                    "result": {k: v for k, v in result.items() if k != "image_base64"},
-                }
-            )
+            data, is_error = await _call_tool_data(tool, filled)
         except Exception as exc:
-            results.append(
-                {
-                    "step": step_name,
-                    "label": step_label,
-                    "success": False,
-                    "error": str(exc),
-                    "traceback": _tb.format_exc(),
-                }
-            )
+            logger.exception("Demo step %s failed: %s", step_name, exc)
+            data, is_error = {"error": str(exc)}, True
+        success = not is_error and isinstance(data, dict) and bool(data.get("success"))
+        result = data if isinstance(data, dict) else {}
+        entry = {
+            "step": step_name,
+            "label": step_label,
+            "success": success,
+            "has_snapshot": "image_base64" in result,
+            "result": {k: v for k, v in result.items() if k != "image_base64"},
+        }
+        if not success:
+            entry["error"] = str(result.get("error") or result.get("message") or "Tool returned an error")
+        results.append(entry)
 
+    completed = len([r for r in results if r["success"]])
     return JSONResponse(
         {
-            "success": True,
+            "success": completed == len(steps),
             "demo_id": demo_id,
             "total_steps": len(steps),
-            "completed": len([r for r in results if r.get("success")]),
+            "completed": completed,
+            "input_path": input_path,
+            "output_dir": str(out_dir),
             "results": results,
         }
     )
@@ -254,13 +290,14 @@ async def _api_skill_content(request: Request) -> Response:
     )
 
 
+async def _tool_list() -> list[dict[str, Any]]:
+    return [{"name": t.name, "description": t.description or "", "inputSchema": t.parameters} for t in await _mcp.list_tools()]
+
+
 @_mcp.custom_route("/api/tools", methods=["GET"])
 async def _api_tools_list(_request: Request) -> Response:
-    tools = []
-    exec_layer = _gimp_server.interaction_manager or _gimp_server.cli_wrapper
-    if hasattr(exec_layer, "list_operations"):
-        tools = await exec_layer.list_operations() if callable(exec_layer.list_operations) else exec_layer.list_operations
-    return JSONResponse({"tools": tools if isinstance(tools, list) else [], "count": len(tools) if isinstance(tools, list) else 0})
+    tools = await _tool_list()
+    return JSONResponse({"tools": tools, "count": len(tools)})
 
 
 @_mcp.custom_route("/api/settings", methods=["GET"])
@@ -389,33 +426,17 @@ async def _api_v1_tool(request: Request) -> Response:
         return JSONResponse({"success": False, "error": "Missing tool name"}, status_code=400)
 
     try:
-        result = await _mcp.call_tool(body.tool, body.params)
+        data, is_error = await _call_tool_data(body.tool, body.params)
     except Exception as exc:
         logger.exception("Tool %s failed: %s", body.tool, exc)
         return JSONResponse({"success": False, "error": str(exc), "data": None}, status_code=500)
 
-    mcp_result = result.to_mcp_result()
-    is_error = False
-    content_list: list[Any] = []
-    if isinstance(mcp_result, tuple) and len(mcp_result) >= 2:
-        content_list = mcp_result[0]
-        is_error = mcp_result[1]
-    else:
-        content_list = getattr(result, "content", [])
-
-    data: Any = None
-    if content_list:
-        text = getattr(content_list[0], "text", str(content_list[0]))
-        try:
-            data = json.loads(text)
-        except Exception:
-            data = {"output": text}
-
+    tool_failed = isinstance(data, dict) and data.get("success") is False
     return JSONResponse(
         {
-            "success": not is_error and data is not None,
+            "success": not is_error and data is not None and not tool_failed,
             "data": data,
-            "error": None if not is_error else "Tool returned error",
+            "error": (data.get("error") or data.get("message")) if tool_failed else ("Tool returned error" if is_error else None),
         }
     )
 
@@ -458,10 +479,8 @@ async def _api_v1_diagnostics(_request: Request) -> Response:
     import platform
 
     tools: Any = []
-    exec_layer = _gimp_server.interaction_manager or _gimp_server.cli_wrapper
     try:
-        if hasattr(exec_layer, "list_operations"):
-            tools = await exec_layer.list_operations() if callable(exec_layer.list_operations) else exec_layer.list_operations
+        tools = await _tool_list()
     except Exception as exc:
         logger.exception("Diagnostics tool list failed: %s", exc)
         tools = {"error": str(exc)}

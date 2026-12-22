@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
-"""Agentic edit demo: open → snapshot → edit → snapshot → refine → export.
+"""Agentic edit demo: inspect -> edit -> measure -> refine -> export.
 
-Demonstrates the full AI vision loop with get_state_snapshot used between
-each edit step for visual verification.
+Edits image files step by step and measures quality between edits, the way an
+agent would check its own work. The edit tools work on files, not on the canvas
+of a running GIMP.
 
 Usage:
     python demos/agentic_edit_demo.py <image_path>
 
-Requires: GIMP running with MCP Bridge plugin (port 10824).
+Requires: the webapp backend on port 10773. GIMP does not need to be running.
 """
 
 import json
 import sys
+import tempfile
 import urllib.request
+from pathlib import Path
 
 MCP_URL = "http://127.0.0.1:10773/api/v1/tool"
 
 
 def call_tool(tool: str, **kwargs) -> dict:
-    payload = {"tool": tool, "arguments": kwargs}
+    payload = {"tool": tool, "params": kwargs}
     req = urllib.request.Request(
         MCP_URL,
         data=json.dumps(payload).encode(),
@@ -26,81 +29,48 @@ def call_tool(tool: str, **kwargs) -> dict:
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read())
+        reply = json.loads(resp.read())
+    data = reply.get("data") or {}
+    return {**data, "success": reply.get("success", False), "error": reply.get("error")}
 
 
-def snapshot(max_size=512, region=None) -> dict:
-    kwargs = {"max_size": max_size}
-    if region:
-        kwargs["region"] = region
-    return call_tool("gimp_snapshot_tool", **kwargs)
+def quality(path: str) -> str:
+    r = call_tool("gimp_analysis_tool", operation="quality", input_path=path)
+    return r.get("message") or f"unavailable: {r.get('error')}"
 
 
 def step(n, label, result):
-    status = "✅" if result.get("success") else "⚠️"
+    status = "OK" if result.get("success") else "WARNING"
     print(f"  {status} [{n}] {label}: {result.get('message', result.get('error', 'done'))}")
 
 
-def main():
-    image_path = sys.argv[1] if len(sys.argv) > 1 else None
+def main() -> None:
+    if len(sys.argv) < 2:
+        sys.exit("Usage: python demos/agentic_edit_demo.py <image_path>")
+    source = str(Path(sys.argv[1]).resolve())
+    out = Path(tempfile.mkdtemp(prefix="gimp_agentic_"))
+    levels, boosted, final = (str(out / name) for name in ("1_levels.png", "2_boosted.png", "edited.png"))
 
-    print("=" * 60)
-    print("GIMP MCP — Agentic Edit Pipeline Demo")
-    print("=" * 60)
+    print("GIMP MCP - Agentic Edit Pipeline Demo")
+    print(f"  Before: {quality(source)}")
 
-    # 1. Open image
-    if image_path:
-        r = call_tool("gimp_file", operation="load", path=image_path)
-        step(1, f"Open {image_path}", r)
-    else:
-        step(1, "Using open image", {"success": True})
+    edits = [
+        ("Auto levels", "gimp_color_tool", {"operation": "auto_levels", "input_path": source, "output_path": levels}),
+        (
+            "Brightness +15%, contrast +25%",
+            "gimp_color_tool",
+            {"operation": "brightness_contrast", "input_path": levels, "output_path": boosted, "brightness": 0.15, "contrast": 0.25},
+        ),
+        ("Sharpen", "gimp_filter_tool", {"operation": "sharpen", "input_path": boosted, "output_path": final, "amount": 0.5}),
+    ]
+    for n, (label, tool, params) in enumerate(edits, 1):
+        r = call_tool(tool, **params)
+        step(n, label, r)
+        if not r.get("success"):
+            sys.exit(1)
+        print(f"       {quality(params['output_path'])}")
 
-    # 2. Snapshot before
-    r = snapshot(max_size=512)
-    step(2, "Snapshot (before)", r)
-    before_size = len(r.get("image_base64", "")) // 1024 if r.get("success") else 0
-    print(f"       📸 {before_size} KB base64 PNG")
-
-    # 3. Auto-levels
-    r = call_tool("gimp_color", operation="auto_levels")
-    step(3, "Auto levels", r)
-
-    # 4. Snapshot check
-    r = snapshot(max_size=512)
-    step(4, "Snapshot (after levels)", r)
-
-    # 5. Brightness/contrast boost
-    r = call_tool("gimp_color", operation="brightness_contrast",
-                  brightness=0.15, contrast=0.25)
-    step(5, "Brightness +15%, contrast +25%", r)
-
-    # 6. Snapshot check
-    r = snapshot(max_size=512)
-    step(6, "Snapshot (after brightness)", r)
-
-    # 7. Sharpen
-    r = call_tool("gimp_filter", operation="sharpen", amount=0.5)
-    step(7, "Sharpen 50%", r)
-
-    # 8. Zoom-in snapshot at center region
-    r = snapshot(max_size=256, region={"x": 200, "y": 200, "width": 300, "height": 300})
-    step(8, "Zoom snapshot (center region)", r)
-
-    # 9. Export
-    output = "output_edited.png"
-    r = call_tool("gimp_file", operation="save", output_path=output)
-    step(9, f"Export {output}", r)
-
-    # 10. Snapshot after
-    r = snapshot(max_size=512)
-    step(10, "Snapshot (final)", r)
-    after_size = len(r.get("image_base64", "")) // 1024 if r.get("success") else 0
-    print(f"       📸 {after_size} KB base64 PNG")
-
-    print("\n" + "=" * 60)
-    print(f"Pipeline complete: {image_path or 'open image'} → {output}")
-    print(f"Snapshot sizes: {before_size} KB before → {after_size} KB after")
-    print("=" * 60)
+    print(f"Done: {final}")
 
 
 if __name__ == "__main__":

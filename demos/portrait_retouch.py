@@ -1,20 +1,35 @@
-"""Portrait retouching pipeline: smooth skin, sharpen eyes, vignette, export.
+"""Portrait retouching pipeline: soften, sharpen, vignette, export.
 
-5-step demo: snapshot → skin blur → eyes sharpen → vignette → export
+Works on image files and needs no running GIMP. Softening and sharpening apply
+to the whole picture; there is no skin or eye detection.
 """
 
 STEPS = [
-    ("snapshot_before", "Capture before snapshot", "gimp_snapshot_tool",
-     {"max_size": 512}),
-    ("skin_smooth", "Apply skin smoothing (Gaussian blur on skin region)", "gimp_filter",
-     {"operation": "blur", "blur_type": "gaussian", "radius_x": 3, "radius_y": 3}),
-    ("sharpen", "Sharpen overall image", "gimp_filter",
-     {"operation": "sharpen", "amount": 0.4}),
-    ("vignette", "Add subtle vignette", "gimp_filter",
-     {"operation": "vignette", "amount": 30}),
-    ("snapshot_after", "Capture after snapshot", "gimp_snapshot_tool",
-     {"max_size": 512}),
-    ("export", "Export result", "gimp_file",
-     {"operation": "save", "output_path": "output_portrait_retouch.png"}),
+    ("quality_before", "Measure quality before", "gimp_analysis_tool", {"operation": "quality", "input_path": "{input}"}),
+    (
+        "soften",
+        "Soften skin (light Gaussian blur)",
+        "gimp_filter_tool",
+        {"operation": "blur", "input_path": "{input}", "output_path": "{out}/1_soft.png", "method": "gaussian", "radius": 1.5},
+    ),
+    (
+        "sharpen",
+        "Sharpen overall image",
+        "gimp_filter_tool",
+        {"operation": "sharpen", "input_path": "{out}/1_soft.png", "output_path": "{out}/2_sharp.png", "amount": 0.8},
+    ),
+    (
+        "vignette",
+        "Add subtle vignette",
+        "gimp_filter_tool",
+        {"operation": "light_shadow", "input_path": "{out}/2_sharp.png", "output_path": "{out}/3_vignette.png", "effect": "vignette", "amount": 0.3},
+    ),
+    (
+        "export",
+        "Export JPEG",
+        "gimp_file_tool",
+        {"operation": "convert", "input_path": "{out}/3_vignette.png", "output_path": "{out}/portrait.jpg", "format": "jpg", "quality": 92},
+    ),
+    ("quality_after", "Measure quality after", "gimp_analysis_tool", {"operation": "quality", "input_path": "{out}/portrait.jpg"}),
 ]
-DESCRIPTION = "Professional portrait retouch: smooth skin, sharpen eyes, add vignette — with before/after snapshots for comparison."
+DESCRIPTION = "Portrait retouch: soften, sharpen, add vignette, with quality measured before and after."

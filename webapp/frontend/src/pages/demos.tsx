@@ -17,6 +17,7 @@ interface Demo {
   id: string;
   description: string;
   steps: number;
+  not_implemented?: string;
   file?: string;
   error?: string;
 }
@@ -35,6 +36,7 @@ interface RunResult {
   demo_id: string;
   total_steps: number;
   completed: number;
+  output_dir?: string;
   results: StepResult[];
 }
 
@@ -42,7 +44,7 @@ const demoIcons: Record<string, typeof Sparkles> = {
   portrait_retouch: Wand2,
   product_photo: ImageIcon,
   meme_generator: Palette,
-  gmic_art_pipeline: SquareStack,
+  art_pipeline: SquareStack,
 };
 
 export default function DemosPage() {
@@ -71,7 +73,11 @@ export default function DemosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ demo_id: demoId }),
       });
-      const data: RunResult = await r.json();
+      const data: RunResult & { error?: string } = await r.json();
+      if (!data.results) {
+        setError(data.error || `Demo failed (HTTP ${r.status})`);
+        return;
+      }
       setResults(data);
 
       // Animate through steps
@@ -95,9 +101,7 @@ export default function DemosPage() {
             <Sparkles className="h-6 w-6 text-amber-400" />
             Demo Studio
           </h1>
-          <p className="text-slate-300 mt-1">
-            One-click multi-step GIMP automation demos — watch the AI edit images in real time
-          </p>
+          <p className="text-slate-300 mt-1">One-click multi-step GIMP demos on a sample image</p>
         </div>
         {results && (
           <div className="text-sm text-slate-300">
@@ -118,6 +122,9 @@ export default function DemosPage() {
               <CheckCircle2 className="h-4 w-4" />
               Demo {results.demo_id} — {results.completed}/{results.total_steps} steps completed
             </div>
+            {results.output_dir && (
+              <p className="text-xs text-slate-300 mb-3 font-mono">Output: {results.output_dir}</p>
+            )}
             <div className="space-y-1.5">
               {results.results.map((step, i) => {
                 const isCurrent = i === currentStep && running;
@@ -170,20 +177,29 @@ export default function DemosPage() {
                 </div>
                 <button
                   onClick={() => runDemo(demo.id)}
-                  disabled={isRunning}
+                  disabled={isRunning || demo.steps === 0}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                    isRunning
+                    isRunning || demo.steps === 0
                       ? "bg-slate-800 text-slate-300 cursor-not-allowed"
                       : "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20"
                   }`}
                 >
                   {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                  {isRunning ? "Running..." : "Run Demo"}
+                  {isRunning
+                    ? "Running..."
+                    : demo.steps > 0
+                      ? "Run Demo"
+                      : demo.not_implemented
+                        ? "Not available"
+                        : "Command line"}
                 </button>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
                 {demo.description || "No description available."}
               </p>
+              {demo.not_implemented && (
+                <p className="text-xs text-amber-400 mt-2">Not available: {demo.not_implemented}.</p>
+              )}
               {demo.file && <p className="text-[10px] text-slate-600 mt-2 font-mono">{demo.file}</p>}
             </Card>
           );
