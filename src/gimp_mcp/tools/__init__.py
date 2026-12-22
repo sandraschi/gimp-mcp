@@ -15,11 +15,11 @@ TOOLS:
 - gimp_analysis: Image analysis (quality, statistics, compare)
 - gimp_batch: Batch processing (resize, convert, watermark)
 - gimp_system: System operations (status, help, cache)
-- gimp_workspace: Workspace state (list images, undo/redo, metadata, resolution)
+- gimp_workspace: Workspace state (list images, undo groups, metadata, resolution)
 - gimp_channel: Channel management (create, delete, list, color, opacity)
-- gimp_gmic: G'MIC filter integration (list_categories, apply, apply_named)
+- gimp_gmic: G'MIC filter names (applying them is not_implemented)
 - gimp_gegl: GEGL operation wrapper (list_ops, apply)
-- gimp_color_management: ICC color management (profile_info, assign, convert, proofing)
+- gimp_color_management: ICC color management (profile_info, assign, convert, simulation profile)
 """
 
 from .analysis import gimp_analysis
@@ -129,6 +129,8 @@ PORTMANTEAU_TOOLS = [
             "reorder",
             "properties",
             "info",
+            "rename",
+            "visibility",
         ],
     },
     {
@@ -261,7 +263,7 @@ PORTMANTEAU_TOOLS = [
         "function": gimp_gmic,
         "category": "gmic_filters",
         "operations": ["list_categories", "apply", "apply_named", "list_filters"],
-        "description": "G'MIC filter integration - 500+ filters via plug-in-gmic PDB procedure.",
+        "description": "G'MIC filter names. Applying them returns not_implemented: GIMP 3 has no plug-in-gmic procedure.",
     },
     {
         "name": "gimp_gegl_tool",

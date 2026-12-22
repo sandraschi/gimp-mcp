@@ -142,7 +142,9 @@ async def understand_image(image_path: str, instruction: str = "Describe this im
 
 
 async def suggest_gimp_ops(image_path: str, request: str) -> list[dict]:
-    example = '[{"tool": "gimp_color", "params": {"operation": "brightness_contrast", "brightness": 10}}, {"tool": "gimp_pdb", "params": {"procedure": "plug-in-gauss", "args": [0, 1, 3.0, 3.0, 0]}}]'
+    example = (
+        '[{"tool": "gimp_color", "params": {"operation": "brightness_contrast", "brightness": 10}}, {"tool": "gimp_pdb", "params": {"procedure": "gimp-drawable-invert", "args": ["$layer", false]}}]'
+    )
     prompt = (
         f"You are a GIMP expert. The user wants to: {request}\n\n"
         f"Output a JSON list of GIMP operations to execute. Each operation is an object with "

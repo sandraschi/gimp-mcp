@@ -57,7 +57,7 @@ async def test_tool_execution_live_fallback(mock_bridge, mcp_server):
     with patch("gimp_mcp.main.GimpDetector.detect_gimp_installation", return_value="/mock/gimp"):
         await mcp_server.initialize()
 
-    pdb_output = 'CLI_SUCCESS|PDB_RESULT:{"success": true, "result": null}'
+    pdb_output = 'CLI_SUCCESS|GIMP_RESULT:{"success": true, "result": null}'
     with patch.object(mcp_server.interaction_manager.bridge, "execute_live_python", side_effect=Exception("Bridge failed")):
         with patch.object(
             mcp_server.interaction_manager.cli,

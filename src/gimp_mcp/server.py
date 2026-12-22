@@ -172,20 +172,20 @@ class GimpMcpServer:
 
         @app.tool(annotations={"destructiveHint": True}, version="4.1.0")
         async def gimp_pdb_call(
-            procedure: Annotated[str, Field(description="GIMP PDB procedure name (e.g. gimp_selection_all, plug_in_gauss).")],
+            procedure: Annotated[str, Field(description="GIMP PDB procedure name (e.g. gimp-version, gimp-image-get-width).")],
             args: Annotated[list[Any] | None, Field(description="List of arguments for the PDB procedure.")] = None,
         ) -> dict[str, Any]:
             """Call any GIMP PDB procedure by name.
 
             Universal escape hatch to GIMP full Procedural Database with
-            over 1000+ procedures available without individual wrappers.
+            about 1000 procedures available without individual wrappers.
 
             ## Return Format
-            {"success": bool, "message": str, "data": {...}, "procedure": str}
+            {"success": bool, "procedure": str, "result": Any, "values": {name: value}, "error": str | None, "mode": str}
 
             ## Examples
-            gimp_pdb_call(procedure="gimp_selection_all")
-            gimp_pdb_call(procedure="plug_in_gauss", args=[5.0])
+            gimp_pdb_call(procedure="gimp-version")
+            gimp_pdb_call(procedure="gimp-image-get-width", args=[1])
             """
             return await _gimp_pdb(
                 procedure=procedure,

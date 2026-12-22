@@ -59,6 +59,7 @@ def register_agent_lab_tools(
     async def gimp_snapshot_tool(
         max_size: Annotated[int, Field(description="Scale to fit within max_size x max_size (default 1024).")] = 1024,
         region: Annotated[dict[str, int] | None, Field(description="Optional crop region {x, y, width, height}.")] = None,
+        image_id: Annotated[int | None, Field(description="Image to capture. Required when several images are open in GIMP.")] = None,
     ) -> dict[str, Any]:
         """Return a live base64 PNG of the current GIMP image state.
 
@@ -68,6 +69,7 @@ def register_agent_lab_tools(
         return await get_state_snapshot(
             max_size=max_size,
             region=region,
+            image_id=image_id,
             interaction_manager=interaction_manager,
             config=config,
         )

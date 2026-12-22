@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import json
 import logging
 import tempfile
 from pathlib import Path
@@ -12,6 +11,7 @@ from typing import Any, Literal
 from ..config import GimpConfig
 from ..interaction_manager import GimpInteractionManager
 from ..utils.execution_mode import describe_execution_mode
+from ..utils.gimp_exec import build_code, parse_output
 from ..utils.gimp_runtime import bridge_available, execute_bridge_python, get_bridge_wrapper
 from ..utils.telemetry import set_bridge_connected, set_execution_mode
 
@@ -21,104 +21,12 @@ BridgeOperation = Literal["status", "execution_mode", "ping", "list_open_images"
 RenderOperation = Literal["bridge_status", "capture_active", "get_image_summary"]
 
 
-def _snapshot_python(max_size: int | None = None, region: dict | None = None) -> str:
-    """Generate bridge Python that returns a base64 PNG of the active image.
-
-    Optionally crops to a region and/or scales to fit within max_size.
-    """
-    escaped = "/tmp/_gimp_snap.png"  # noqa: S108
-    lines = [
-        "import base64 as _b64, traceback as _tb",
-        "from gi.repository import Gimp, Gio",
-        "try:",
-        "  images = Gimp.get_images()",
-        "  if not images: raise RuntimeError('No open images')",
-        "  img = images[0]",
-    ]
-    if region:
-        x = region.get("x", 0)
-        y = region.get("y", 0)
-        w = region.get("width", 100)
-        h = region.get("height", 100)
-        lines.append(f"  img = img.crop({x}, {y}, {w}, {h})")
-    if max_size:
-        lines.append(f"  scale = min({max_size} / img.get_width(), {max_size} / img.get_height(), 1.0)")
-        lines.append("  if scale < 1.0:")
-        lines.append("    img = img.scale(int(img.get_width() * scale), int(img.get_height() * scale))")
-    lines += [
-        f"  _file = Gio.File.new_for_path('{escaped}')",
-        "  _pdb = Gimp.get_pdb()",
-        "  _proc = _pdb.lookup_procedure('file-png-export')",
-        "  if _proc is None: raise RuntimeError('file-png-export not found')",
-        "  _cfg = _proc.create_config()",
-        "  _cfg.set_property('run-mode', Gimp.RunMode.NONINTERACTIVE)",
-        "  _cfg.set_property('image', img)",
-        "  _cfg.set_property('file', _file)",
-        "  _proc.run(_cfg)",
-        f"  with open('{escaped}', 'rb') as _fh: _raw = _fh.read()",
-        "  _b64 = _b64.b64encode(_raw).decode('ascii')",
-        "  print('SNAPSHOT:' + _b64)",
-        "except Exception:",
-        "  print('ERROR:' + _tb.format_exc())",
-    ]
-    return "\n".join(lines)
-
-
-def _capture_active_python(output_path: str) -> str:
-    """Generate GIMP 3 Python-Fu that exports the active image to a PNG path."""
-    escaped = output_path.replace("\\", "\\\\").replace('"', '\\"')
-    return f'''
-import traceback as _tb
-try:
-    from gi.repository import Gimp, Gio
-    _images = Gimp.get_images()
-    if not _images:
-        raise RuntimeError("No open images in GIMP")
-    _img = _images[0]
-    _drawables = _img.list_layers()
-    if not _drawables:
-        raise RuntimeError("Active image has no layers")
-    _layer = _drawables[0]
-    _file = Gio.File.new_for_path("{escaped}")
-    _pdb = Gimp.get_pdb()
-    _proc = _pdb.lookup_procedure("file-png-export")
-    if _proc is None:
-        raise RuntimeError("file-png-export procedure not found")
-    _config = _proc.create_config()
-    _config.set_property("run-mode", Gimp.RunMode.NONINTERACTIVE)
-    _config.set_property("image", _img)
-    _config.set_property("file", _file)
-    _config.set_property("options", None)
-    _proc.run(_config)
-except Exception:
-    raise RuntimeError(_tb.format_exc())
-'''
-
-
-def _image_summary_python(summary_path: str) -> str:
-    """Generate live-bridge Python that writes open-image summary JSON to disk."""
-    escaped = summary_path.replace("\\", "\\\\").replace('"', '\\"')
-    return f'''
-import json as _json, traceback as _tb
-_out = "{escaped}"
-try:
-    from gi.repository import Gimp
-    _images = Gimp.get_images()
-    _result = []
-    for _img in _images:
-        _layers = _img.list_layers()
-        _result.append({{
-            "id": _img.get_id(),
-            "width": _img.get_width(),
-            "height": _img.get_height(),
-            "layer_count": len(_layers),
-        }})
-    _payload = {{"images": _result, "count": len(_result)}}
-except Exception:
-    _payload = {{"error": _tb.format_exc(), "images": [], "count": 0}}
-with open(_out, "w", encoding="utf-8") as _fh:
-    _json.dump(_payload, _fh)
-'''
+async def _run_live(bridge: Any, config: GimpConfig, op: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Run an operation in the GIMP the user has open. Never falls back to headless."""
+    result = await execute_bridge_python(build_code(op, params), bridge=bridge, config=config)
+    if result.get("error"):
+        return {"success": False, "error": result["error"]}
+    return parse_output(result.get("stdout", ""))
 
 
 async def gimp_bridge(
@@ -181,34 +89,11 @@ async def gimp_bridge(
                 "hint": "Start MCP Bridge in GIMP or use gimp_file_tool on disk paths",
             }
 
-        summary_path = Path(tempfile.gettempdir()) / "gimp_mcp_open_images.json"
-        try:
-            if summary_path.is_file():
-                summary_path.unlink()
-        except OSError as exc:
-            logger.warning("Could not clear prior summary file: %s", exc)
-
-        code = _image_summary_python(str(summary_path))
-        result = await execute_bridge_python(code, bridge=bridge, config=cfg)
-        if result.get("error"):
-            return {"success": False, "error": result["error"], "mode": "live"}
-
-        if not summary_path.is_file():
-            return {
-                "success": False,
-                "error": "Bridge ran but open-image summary file was not written",
-                "mode": "live",
-            }
-
-        try:
-            payload = json.loads(summary_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            return {"success": False, "error": f"Failed to read image summary: {exc}", "mode": "live"}
-
-        if payload.get("error"):
+        payload = await _run_live(bridge, cfg, "list_images", {})
+        if not payload["success"]:
             return {"success": False, "error": payload["error"], "mode": "live"}
-
-        return {"success": True, "mode": "live", "data": payload}
+        images = payload["result"]
+        return {"success": True, "mode": "live", "data": {"images": images["items"], "count": images["count"]}}
 
     return {
         "success": False,
@@ -221,6 +106,7 @@ async def get_state_snapshot(
     *,
     max_size: int = 1024,
     region: dict[str, int] | None = None,
+    image_id: int | None = None,
     interaction_manager: GimpInteractionManager | None = None,
     config: GimpConfig | None = None,
 ) -> dict[str, Any]:
@@ -246,18 +132,13 @@ async def get_state_snapshot(
             "error": "GIMP Live Bridge required for snapshot",
             "hint": "Start MCP Bridge in GIMP: Filters > Development > MCP > Start MCP Bridge",
         }
-    code = _snapshot_python(max_size=max_size, region=region)
-    result = await execute_bridge_python(code, bridge=bridge, config=cfg, timeout=cfg.process_timeout)
-    if result.get("error"):
-        return {"success": False, "error": result["error"]}
-    stdout = result.get("result", {}).get("stdout", "")
-    for line in stdout.split("\n"):
-        line = line.strip()
-        if line.startswith("SNAPSHOT:"):
-            return {"success": True, "image_base64": line[9:], "mime_type": "image/png", "max_size": max_size, "region": region}
-        if line.startswith("ERROR:"):
-            return {"success": False, "error": line[6:]}
-    return {"success": False, "error": "Bridge did not return a snapshot"}
+    with tempfile.TemporaryDirectory() as folder:
+        png = Path(folder) / "snapshot.png"
+        payload = await _run_live(bridge, cfg, "snapshot", {"png_path": str(png), "max_size": max_size, "region": region, "image_id": image_id})
+        if not payload["success"]:
+            return {"success": False, "error": payload["error"]}
+        encoded = base64.b64encode(png.read_bytes()).decode("ascii")
+    return {"success": True, "image_base64": encoded, "mime_type": "image/png", "max_size": max_size, "region": region, **payload["result"]}
 
 
 async def gimp_render(
@@ -320,10 +201,9 @@ async def gimp_render(
             "hint": "Start MCP Bridge in GIMP or export via gimp_file_tool on disk paths",
         }
 
-    code = _capture_active_python(str(path))
-    result = await execute_bridge_python(code, bridge=bridge, config=cfg, timeout=cfg.process_timeout)
-    if result.get("error"):
-        return {"success": False, "error": result["error"], "mode": "live"}
+    payload_live = await _run_live(bridge, cfg, "snapshot", {"png_path": str(path.resolve())})
+    if not payload_live["success"]:
+        return {"success": False, "error": payload_live["error"], "mode": "live"}
 
     if not path.is_file():
         return {
@@ -337,8 +217,7 @@ async def gimp_render(
         "mode": "live",
         "operation": operation,
         "output_path": str(path),
-        "width": width,
-        "height": height,
+        **payload_live["result"],
     }
 
     if include_base64:
