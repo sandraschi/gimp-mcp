@@ -33,7 +33,6 @@ if (-not (Test-Path -LiteralPath $FleetStartPath)) {
 . $FleetStartPath
 
 $BridgePort = 10824
-$ports = @($WebPort, $BackendPort, $BridgePort)
 
 function Clear-Port {
     param([int]$Port)
@@ -88,7 +87,6 @@ $allClear = $true
 foreach ($p in @($WebPort, $BackendPort)) {
     if (-not (Clear-Port -Port $p)) { $allClear = $false }
 }
-Clear-Port -Port $BridgePort | Out-Null
 if (-not $allClear) {
     Write-Host "`nSQUATTER DIAGNOSTIC:" -ForegroundColor Red
     foreach ($p in @($WebPort, $BackendPort)) {
@@ -105,80 +103,7 @@ if (-not $allClear) {
     Write-Host "Close these processes manually and retry." -ForegroundColor Red
     exit 1
 }
-Clear-Port -Port $BridgePort | Out-Null
 Write-Host "  [ok] Ports are free" -ForegroundColor DarkGreen
-
-# 1b. Auto-install GIMP MCP Bridge Plugin
-Write-Host "[0.5/3] Installing GIMP MCP Bridge plugin..." -ForegroundColor Yellow
-$gimpPluginDir = $null
-$gimpProc = Get-Process -Name "gimp-3" -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($gimpProc) {
-    $localAppData = [Environment]::GetFolderPath("LocalApplicationData")
-    $pkgBase = Join-Path $localAppData "Packages"
-    $gimpPkg = Get-ChildItem "$pkgbase\GIMP*" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "GIMP.43237*" } | Select-Object -First 1
-    if ($gimpPkg) {
-        $gimpPluginDir = Join-Path $gimpPkg.FullName "LocalCache\Roaming\GIMP\3.2\plug-ins"
-    }
-} else {
-    $gimpPluginDir = "$env:APPDATA\GIMP\3.0\plug-ins"
-    if (-not (Test-Path $gimpPluginDir)) { $gimpPluginDir = "$env:APPDATA\GIMP\3.2\plug-ins" }
-}
-if ($gimpPluginDir) {
-    if (-not (Test-Path $gimpPluginDir)) { New-Item -ItemType Directory -Path $gimpPluginDir -Force | Out-Null }
-    # GIMP 3 loads Python plugins ONLY from subfolders: plug-ins\<name>\<name>.py
-    # (a flat plug-ins\*.py is silently ignored - TRAPS #43 family).
-    $bridgePluginDir = Join-Path $gimpPluginDir "gimp_mcp_bridge"
-    if (-not (Test-Path $bridgePluginDir)) { New-Item -ItemType Directory -Path $bridgePluginDir -Force | Out-Null }
-    Copy-Item (Join-Path $RepoRoot "src\gimp_mcp\plugins\gimp_mcp_bridge\gimp_mcp_bridge.py") (Join-Path $bridgePluginDir "gimp_mcp_bridge.py") -Force
-    Write-Host "  [ok] Bridge plugin installed" -ForegroundColor DarkGreen
-} else {
-    Write-Host "  GIMP not running - plugin dir unknown. Bridge unavailable." -ForegroundColor Yellow
-}
-
-# 1c. Try to start the GIMP bridge
-$bridgeListening = Get-NetTCPConnection -LocalPort $BridgePort -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Listen' }
-if (-not $bridgeListening) {
-    $gimpProc = Get-Process -Name "gimp-3" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($gimpProc) {
-        if ($RestartGimp) {
-            Write-Host "  --restart-gimp: Killing old GIMP (PID $($gimpProc.Id))..." -ForegroundColor Cyan
-            try { Stop-Process -Id $gimpProc.Id -Force } catch { taskkill /F /PID $gimpProc.Id 2> $null }
-            # HARDENED 2026-09-17: was a blind Start-Sleep -Seconds 3 then launched a
-            # new GIMP unconditionally, risking two instances if the old one hadn't
-            # actually died yet (TRAPS_AND_PITFALLS.md #36). Poll instead.
-            $gimpKillWaitSec = 15
-            $gimpKillElapsed = 0
-            while ($gimpKillElapsed -lt $gimpKillWaitSec -and (Get-Process -Id $gimpProc.Id -ErrorAction SilentlyContinue)) {
-                Start-Sleep -Milliseconds 500
-                $gimpKillElapsed += 0.5
-            }
-            if (Get-Process -Id $gimpProc.Id -ErrorAction SilentlyContinue) {
-                Write-Host "  WARNING: old GIMP (PID $($gimpProc.Id)) still alive after ${gimpKillWaitSec}s - launching new instance anyway" -ForegroundColor DarkYellow
-            }
-            Write-Host "  Launching GIMP with bridge..." -ForegroundColor Cyan
-            $gimpExe = "$env:LOCALAPPDATA\Programs\GIMP 3\bin\gimp-3.exe"
-            if (-not (Test-Path -LiteralPath $gimpExe)) {
-                Write-Host "  Standalone GIMP not found at $gimpExe." -ForegroundColor Yellow
-                Write-Host "  Store-GIMP installs cannot be relaunched headless: start the bridge manually via Filters > Development > MCP > Start MCP Bridge." -ForegroundColor DarkGray
-            } else {
-                Start-Process -FilePath $gimpExe
-                for ($i = 0; $i -lt 30; $i++) {
-                    Start-Sleep -Seconds 2
-                    $bp = Get-NetTCPConnection -LocalPort $BridgePort -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Listen' }
-                    if ($bp) { Write-Host "  [ok] GIMP bridge active on port $BridgePort" -ForegroundColor DarkGreen; break }
-                }
-                if (-not $bp) {
-                    Write-Host "  Bridge not detected after 60s. Start manually via GIMP menu." -ForegroundColor Yellow
-                }
-            }
-        } else {
-            Write-Host "  GIMP is running (PID $($gimpProc.Id)) but bridge is inactive on port $BridgePort" -ForegroundColor DarkYellow
-            Write-Host "  Start it once via Filters > Development > MCP > Start MCP Bridge (--restart-gimp relaunches GIMP but does not click the menu for you)." -ForegroundColor DarkGray
-        }
-    }
-} else {
-    Write-Host "  [ok] GIMP bridge active on port $BridgePort" -ForegroundColor DarkGreen
-}
 
 # 2. Python deps
 if ($env:SKIP_SYNC -eq "1") {
@@ -192,6 +117,51 @@ if ($env:SKIP_SYNC -eq "1") {
     # a few extra packages; dev-machine correctness wins.
     uv sync --extra dev
     if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+
+# 2b. Install the GIMP MCP Bridge plug-in (same routine as `just bridge-install`)
+Write-Host "[1.5/3] Installing GIMP MCP Bridge plug-in..." -ForegroundColor Yellow
+Set-Location $RepoRoot
+uv run --no-sync python -m gimp_mcp.bridge_install
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "  Bridge plug-in not installed. The server works without it, see docs/ONBOARDING.md" -ForegroundColor Yellow
+}
+
+function Test-Bridge {
+    [bool](Get-NetTCPConnection -LocalPort $BridgePort -State Listen -ErrorAction SilentlyContinue)
+}
+
+$gimpProcs = @(Get-Process -Name "gimp-3", "gimp-3.*" -ErrorAction SilentlyContinue)
+if ($RestartGimp) {
+    $gimpExe = "$env:LOCALAPPDATA\Programs\GIMP 3\bin\gimp-3.exe"
+    if (-not (Test-Path -LiteralPath $gimpExe)) { $gimpExe = "$env:ProgramFiles\GIMP 3\bin\gimp-3.exe" }
+    if ($gimpProcs) {
+        if ($gimpProcs[0].Path) { $gimpExe = $gimpProcs[0].Path }
+        Write-Host "  Stopping GIMP (PID $($gimpProcs.Id -join ', '))..." -ForegroundColor Cyan
+        $gimpProcs | Stop-Process -Force -ErrorAction SilentlyContinue
+    }
+    # Poll: the old GIMP and its bridge must be gone before a new one starts (TRAPS_AND_PITFALLS.md #36)
+    for ($i = 0; $i -lt 30 -and ((Test-Bridge) -or ($gimpProcs | Where-Object { -not $_.HasExited })); $i++) { Start-Sleep -Milliseconds 500 }
+    if (Test-Bridge) {
+        Write-Host "  Port $BridgePort is still in use after 15s, so GIMP was not started." -ForegroundColor Yellow
+    } elseif (-not (Test-Path -LiteralPath $gimpExe)) {
+        Write-Host "  GIMP was not found at $gimpExe. Start it yourself, the bridge starts with it." -ForegroundColor Yellow
+    } else {
+        Write-Host "  Starting GIMP, the bridge starts with it..." -ForegroundColor Cyan
+        Start-Process -FilePath $gimpExe
+        for ($i = 0; $i -lt 60 -and -not (Test-Bridge); $i++) { Start-Sleep -Seconds 1 }
+        if (Test-Bridge) {
+            Write-Host "  [ok] GIMP bridge active on port $BridgePort" -ForegroundColor DarkGreen
+        } else {
+            Write-Host "  No bridge after 60s. Start it in GIMP: Filters > Development > MCP > Start MCP Bridge" -ForegroundColor Yellow
+        }
+    }
+} elseif (Test-Bridge) {
+    Write-Host "  [ok] GIMP bridge active on port $BridgePort" -ForegroundColor DarkGreen
+} elseif ($gimpProcs) {
+    Write-Host "  GIMP is open without the bridge. Restart GIMP, or use Filters > Development > MCP > Start MCP Bridge" -ForegroundColor DarkYellow
+} else {
+    Write-Host "  GIMP is not open. The bridge starts when you open it." -ForegroundColor DarkGray
 }
 
 # 3. Start Backend

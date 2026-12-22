@@ -44,14 +44,9 @@ bridge-status:
     if ($p) { Write-Host "Bridge active on port 10824 (PID $($p.OwningProcess))" -ForegroundColor Green } \
     else { Write-Host "Bridge inactive" -ForegroundColor Red }
 
-# Install bridge plugin to GIMP plug-ins directory
+# Install the bridge plug-in into the profile of the installed GIMP
 bridge-install:
-    foreach ($d in @("$env:APPDATA\GIMP\3.2\plug-ins\gimp_mcp_bridge", "$env:APPDATA\GIMP\3.0\plug-ins\gimp_mcp_bridge")) { \
-        New-Item -ItemType Directory -Path $d -Force | Out-Null; \
-        Copy-Item '{{justfile_directory()}}\src\gimp_mcp\plugins\gimp_mcp_bridge\gimp_mcp_bridge.py' "$d\" -Force; \
-        '' | Set-Content "$d\__init__.py"; \
-        Write-Host "Installed to $d" -ForegroundColor Green; \
-    }
+    Set-Location '{{justfile_directory()}}'; uv run python -m gimp_mcp.bridge_install
 
 # --- PDB Proxy ---
 
