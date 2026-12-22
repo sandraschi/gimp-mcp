@@ -339,7 +339,7 @@ function PluginsContent() {
           Accepts JSON payloads with{" "}
           <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">{`{"code": "..."}`}</code>
         </li>
-        <li>Executes code on GIMP's main thread via GLib idle callbacks</li>
+        <li>Executes the requests one after the other in the plug-in process</li>
         <li>
           Provides <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">Gimp</code>,{" "}
           <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">pdb</code>,{" "}
@@ -353,16 +353,18 @@ function PluginsContent() {
       </ul>
 
       <SectionHeading>Installation to GIMP</SectionHeading>
-      <p>The plugin is installed to GIMP's plug-ins directory:</p>
+      <p>
+        start.ps1 and the red button on the Dashboard install the plug-in into the profile of the installed GIMP. To do
+        it by hand:
+      </p>
       <CodeBlock
         code={`# Install via just
 just bridge-install
 
-# Copies to:
-# %APPDATA%\\GIMP\\3.2\\plug-ins\\gimp_mcp_bridge\\
-# %APPDATA%\\GIMP\\3.0\\plug-ins\\gimp_mcp_bridge\\`}
+# Copies to, for GIMP 3.2:
+# %APPDATA%\\GIMP\\3.2\\plug-ins\\gimp_mcp_bridge\\`}
       />
-      <p>Then restart GIMP and start the bridge from the menu:</p>
+      <p>Then restart GIMP: the bridge starts with it. It can also be started from the menu:</p>
       <CodeBlock code={`<Image> / Filters / Development / MCP / Start MCP Bridge`} />
 
       <SectionHeading>Plugin Architecture</SectionHeading>
@@ -382,8 +384,8 @@ just bridge-install
           the procedure metadata and menu location
         </li>
         <li>
-          <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">run()</code> — starts the background
-          TCP listener thread and GLib idle polling loop
+          <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">run()</code> - starts the TCP listener
+          and serves until GIMP is closed
         </li>
       </ul>
 

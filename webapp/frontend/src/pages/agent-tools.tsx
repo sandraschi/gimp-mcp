@@ -135,7 +135,7 @@ export default function AgentToolsPage() {
           <>
             <h2 className="font-semibold">Live bridge (Hands-In)</h2>
             <p className="text-sm text-muted-foreground">
-              Start MCP Bridge in GIMP: Filters &gt; Development &gt; MCP &gt; Start MCP Bridge (:10824)
+              Open GIMP: the bridge starts with it (:10824). See the Dashboard if it stays offline.
             </p>
             <div className="flex flex-wrap gap-2">
               <button

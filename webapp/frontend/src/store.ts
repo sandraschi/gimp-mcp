@@ -10,7 +10,14 @@ export interface GimpSystemStatus {
   };
   config?: {
     gimp_executable: string;
-    max_concurrent_processes: number;
+    max_concurrent_processes?: number;
+  };
+  bridge?: {
+    connected: boolean;
+    next_step: "" | "install_gimp" | "install_plugin" | "start_gimp";
+    gimp_version: string | null;
+    installed: boolean;
+    up_to_date: boolean;
   };
   server_name?: string;
   version?: string;

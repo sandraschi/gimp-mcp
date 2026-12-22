@@ -1,5 +1,6 @@
 import { Activity, Brain, ChevronRight, Image, Server, Terminal, WifiOff, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
+import DashboardHero from "../components/DashboardHero";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui-core";
 import { useStore } from "../store";
 
@@ -12,39 +13,8 @@ interface PortStatus {
 export default function Dashboard() {
   const systemStatus = useStore((s) => s.systemStatus);
   const setCurrentPage = useStore((s) => s.setCurrentPage);
-  const [portStatuses, setPortStatuses] = useState<PortStatus[]>([
-    { port: 10772, label: "Frontend (Vite)", status: "closed" },
-    { port: 10773, label: "Backend (FastAPI)", status: "closed" },
-    { port: 10824, label: "GIMP Bridge", status: "closed" },
-  ]);
-  const [connected, setConnected] = useState(false);
   const [llmStatus, setLlmStatus] = useState<"detecting" | "online" | "offline">("detecting");
   const [llmProvider, setLlmProvider] = useState("");
-
-  useEffect(() => {
-    const checkPorts = async () => {
-      const updated = [...portStatuses];
-      let anyOpen = false;
-      for (const p of updated) {
-        try {
-          const resp = await fetch(`http://localhost:${p.port}/api/health`);
-          p.status = resp.ok ? "open" : "closed";
-          if (resp.ok) anyOpen = true;
-        } catch {
-          if (p.port === 10824) {
-            p.status = systemStatus?.live_mode?.mode === "live" ? "open" : "closed";
-            if (p.status === "open") anyOpen = true;
-          }
-        }
-      }
-      setPortStatuses([...updated]);
-      setConnected(anyOpen);
-    };
-
-    checkPorts();
-    const interval = setInterval(checkPorts, 10000);
-    return () => clearInterval(interval);
-  }, [systemStatus]);
 
   useEffect(() => {
     const detectLlm = async () => {
@@ -90,24 +60,12 @@ export default function Dashboard() {
 
   const mode = systemStatus?.live_mode?.mode;
   const isLive = mode === "live";
-
-  const heroBanner = connected
-    ? {
-        bg: "bg-gradient-to-r from-green-500/10 via-emerald-500/5 to-transparent",
-        border: "border-green-500/20",
-        icon: <Zap className="w-6 h-6 text-green-400" />,
-        title: isLive ? "Live Bridge — Connected" : "Headless Mode — Active",
-        sub: isLive
-          ? "GIMP running with bridge plugin. All tools available."
-          : "No running GIMP detected. Tools fall back to gimp-console-3.exe. Some features limited.",
-      }
-    : {
-        bg: "bg-gradient-to-r from-red-500/10 via-orange-500/5 to-transparent",
-        border: "border-red-500/20",
-        icon: <WifiOff className="w-6 h-6 text-red-400" />,
-        title: "Backend Unreachable",
-        sub: "Backend server not responding on port 10773. Start the backend and try refreshing.",
-      };
+  const connected = systemStatus?.status === "healthy";
+  const portStatuses: PortStatus[] = [
+    { port: 10772, label: "Frontend (Vite)", status: "open" },
+    { port: 10773, label: "Backend (FastAPI)", status: connected ? "open" : "closed" },
+    { port: 10824, label: "GIMP Bridge", status: isLive ? "open" : "closed" },
+  ];
 
   const statCards = [
     {
@@ -149,33 +107,7 @@ export default function Dashboard() {
 
   return (
     <div data-testid="dashboard" className="max-w-6xl mx-auto space-y-6">
-      <div className={`rounded-xl border p-5 ${heroBanner.bg} ${heroBanner.border}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="shrink-0">{heroBanner.icon}</div>
-            <div>
-              <h2 className="text-lg font-bold">{heroBanner.title}</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">{heroBanner.sub}</p>
-            </div>
-          </div>
-          <span
-            data-testid="backend-dot"
-            className={`shrink-0 w-3 h-3 rounded-full ${connected ? "bg-green-500" : "bg-red-500"} animate-pulse`}
-          />
-        </div>
-      </div>
-
-      {!connected && (
-        <a
-          href="https://github.com/sandraschi/gimp-mcp/blob/main/docs/ONBOARDING.md"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="onboarding-cue"
-          className="block rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-center font-semibold text-red-200 hover:bg-red-500/20 transition-colors"
-        >
-          Backend offline — first time here? Follow the onboarding guide (GIMP 3 + bridge plugin setup).
-        </a>
-      )}
+      <DashboardHero />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((card, i) => (

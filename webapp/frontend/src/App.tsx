@@ -28,20 +28,14 @@ function App() {
   useEffect(() => {
     const fetchStatus = async () => {
       try {
-        const response = await fetch("/api/health");
-        if (response.ok) {
-          const data = await response.json();
-          setSystemStatus(data);
-          addLog("info", "Health check OK");
-        }
+        const response = await fetch("/api/status");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        setSystemStatus(await response.json());
+        addLog("info", "Health check OK");
       } catch (_error) {
         addLog("warn", "Health check failed");
         const prev = useStore.getState().systemStatus;
-        if (prev) {
-          setSystemStatus({ ...prev, status: "unreachable" });
-        } else {
-          setSystemStatus(null);
-        }
+        setSystemStatus({ ...prev, status: "unreachable", live_mode: { mode: "offline" }, bridge: undefined });
       }
     };
 
