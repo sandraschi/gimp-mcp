@@ -15,14 +15,14 @@ Professional image editing through GIMP 3 — controlled by AI agents via the Mo
 | `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
 | `gimp_system_tool` | 8 | status, help, diagnostics, cache, config, performance, tools, version |
 | `gimp_pdb_tool` | ∞ | Universal PDB proxy - call any of ~1000+ GIMP procedures |
-| `gimp_workspace_tool` | 10 | list images, undo/redo, undo groups, metadata, resolution |
+| `gimp_workspace_tool` | 10 | list images, undo groups, metadata, resolution (undo, redo: `not_implemented`) |
 | `gimp_channel_tool` | 8 | create, delete, list, set color/opacity, duplicate channels |
 | `gimp_animation_tool` | 5 | list frames, set delay, optimize/export GIF |
-| `gimp_paths_tool` | 8 | create, delete, stroke, import/export SVG, vector paths |
+| `gimp_paths_tool` | 8 | delete, stroke, rename, import/export SVG, vector paths (create: `not_implemented`) |
 | `gimp_parasites_tool` | 9 | XCF metadata: list, attach, detach parasites |
-| `gimp_gmic_tool` | 4 | G'MIC filter integration - 500+ filters |
+| `gimp_gmic_tool` | 4 | G'MIC filter names; applying them returns `not_implemented` (GIMP 3 has no plug-in-gmic) |
 | `gimp_gegl_tool` | 2 | GEGL non-destructive editing |
-| `gimp_color_management_tool` | 7 | ICC profiles, assignment, conversion, soft proofing |
+| `gimp_color_management_tool` | 7 | ICC profiles, assignment, conversion, simulation profile (soft proofing: `not_implemented`) |
 | `gimp_snapshot_tool` | 1+ | **get_state_snapshot** - live base64 PNG, region crop, AI vision loop |
 
 ## Quick Start

@@ -56,19 +56,19 @@ If you don't have `just` installed:
 | `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
 | `gimp_system_tool` | 8 | status, help, diagnostics, cache, config, performance, tools, version |
 | `gimp_pdb_tool` | ∞ | **Universal PDB proxy** - call any of ~1000+ GIMP procedures by name |
-| `gimp_workspace_tool` | 10 | list images, undo/redo, undo groups, metadata, resolution |
+| `gimp_workspace_tool` | 10 | list images, undo groups, metadata, resolution (undo, redo: `not_implemented`) |
 | `gimp_channel_tool` | 8 | create, delete, list, set color/opacity, duplicate channels |
 | `gimp_animation_tool` | 5 | list frames, set delay, optimize/export GIF |
-| `gimp_paths_tool` | 8 | create, delete, stroke, import/export SVG, vector paths |
+| `gimp_paths_tool` | 8 | delete, stroke, rename, import/export SVG, vector paths (create: `not_implemented`) |
 | `gimp_parasites_tool` | 9 | XCF metadata: list, attach, detach parasites on images/drawables |
-| `gimp_gmic_tool` | 4 | G'MIC filter integration - 500+ filters via plug-in-gmic |
+| `gimp_gmic_tool` | 4 | G'MIC filter names; applying them returns `not_implemented` (GIMP 3 has no plug-in-gmic) |
 | `gimp_gegl_tool` | 2 | GEGL non-destructive editing operations |
-| `gimp_color_management_tool` | 7 | ICC profiles, assignment, conversion, soft proofing |
+| `gimp_color_management_tool` | 7 | ICC profiles, assignment, conversion, simulation profile (soft proofing: `not_implemented`) |
 | `gimp_snapshot_tool` | 1+ | **`get_state_snapshot`** - live base64 PNG of current canvas (region crop, max_size). Enables AI vision loop: edit → snapshot → assess → refine. Requires optional GIMP bridge plugin. |
 
 ### Optional: GIMP Bridge Plugin
 
-For live interaction with a running GIMP (real-time snapshots, undo/redo, interactive editing),
+For live interaction with a running GIMP (real-time snapshots, interactive editing),
 install the bridge plugin:
 
 1. Copy `plugins/gimp_mcp_bridge/gimp_mcp_bridge.py` to GIMP's plug-ins directory

@@ -11,18 +11,18 @@ Agent Lab tools take an `operation` param and return
 | `gimp_transform_tool` | resize, crop, rotate, flip, scale, perspective, autocrop | MUTATING |
 | `gimp_color_tool` | brightness_contrast, levels, curves, HSL, balance, auto, invert, threshold, posterize, desaturate, colorize | MUTATING |
 | `gimp_filter_tool` | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow | MUTATING |
-| `gimp_layer_tool` | create, duplicate, merge, flatten, opacity, blend, reorder, info | MUTATING |
+| `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties (opacity, blend mode), rename, visibility, info | MUTATING |
 | `gimp_analysis_tool` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
 | `gimp_batch_tool` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
 | `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | mixed |
-| `gimp_workspace_tool` | list_images, current_image, undo, redo, metadata, resolution | mixed |
-| `gimp_channel_tool` | create, delete, list, set_color, set_opacity, duplicate, info | MUTATING |
+| `gimp_workspace_tool` | list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit; `undo`, `redo` and `undo_count` return `not_implemented` | mixed |
+| `gimp_channel_tool` | create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info | MUTATING |
 | `gimp_animation_tool` | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count | MUTATING |
-| `gimp_paths_tool` | create, delete, list, stroke, import/export SVG, set_name, get_points | MUTATING |
-| `gimp_parasites_tool` | list, attach, detach (image/drawable XCF metadata) | MUTATING |
-| `gimp_gmic_tool` | list_categories, apply, apply_named, list_filters (500+ filters) | MUTATING |
-| `gimp_gegl_tool` | list_ops, apply (non-destructive) | MUTATING |
-| `gimp_color_management_tool` | profile_info, assign, convert, soft_proofing | MUTATING |
+| `gimp_paths_tool` | delete, list, stroke, import_svg, export_svg, set_name, get_points; `create` returns `not_implemented` | MUTATING |
+| `gimp_parasites_tool` | list, attach, detach, get (image/drawable XCF metadata), get_animation_delay | MUTATING |
+| `gimp_gmic_tool` | list_categories, list_filters (names only); `apply` and `apply_named` return `not_implemented` | MUTATING |
+| `gimp_gegl_tool` | list_ops, apply (stays an editable filter in XCF files and open images, unless `merge` is set) | MUTATING |
+| `gimp_color_management_tool` | profile_info, get_effective_profile, assign_profile, convert_profile, simulation_profile, list_profiles; `soft_proofing` returns `not_implemented` | MUTATING |
 | `gimp_pdb_tool` | **universal proxy**: any GIMP PDB procedure by name + args | MUTATING |
 | `gimp_snapshot_tool` | `get_state_snapshot`: live base64 PNG (region crop, max_size) | READ_ONLY |
 
@@ -39,6 +39,50 @@ Agent Lab tools take an `operation` param and return
 | `gimp_live_status` | no parameters; legacy, prefer `gimp_bridge_tool` | READ_ONLY |
 
 `gimp_snapshot_tool` in the table above is the eighth Agent Lab tool.
+
+## Tools that run inside GIMP
+
+The gegl, pdb, channel, paths, parasites, color management and workspace tools,
+and most layer operations, run Python code in GIMP 3.2. `gimp_ops.py` holds that
+code. There are two ways to run it:
+
+- **Headless**: every call starts its own GIMP (about 5 to 12 seconds, about 40
+  when the plug-in cache is missing). No image is open in it, so pass an image
+  file.
+- **Live Bridge**: the GIMP you have open runs the code. Tools with `image_id`
+  can work on an open image; the ID may be omitted when only one is open.
+
+Image files:
+
+- `input_path` (paths and parasites: `image_path`) is the file to work on.
+- `output_path` is where the result goes. Without it an XCF file is updated in
+  place; other formats need it. Set `overwrite` to replace another existing file.
+- Channels, paths, parasites and the simulation profile are only stored in XCF.
+- PNG, JPEG, TIFF, WebP, PSD and XCF files keep the color profile of the image.
+
+`gimp_pdb_tool` takes the arguments in order, without the run mode. Images and
+layers are passed as IDs, files as paths, colors as `#rrggbb`, enums by name.
+With `input_path`, `"$image"`, `"$layer"` and `"$layers"` stand for the loaded
+file:
+
+```python
+gimp_pdb_tool("gimp-image-get-width", ["$image"], input_path="photo.png")
+gimp_pdb_tool("gimp-drawable-invert", ["$layer", False], input_path="photo.png", output_path="inverted.png")
+gimp_gegl_tool("apply", "gaussian-blur", '{"std-dev-x": 5, "std-dev-y": 5}', input_path="photo.png", output_path="blurred.png")
+```
+
+### Not possible in GIMP 3.2
+
+These return `success: false` and an error that starts with `not_implemented`:
+
+| Operation | Why |
+|-----------|-----|
+| workspace `undo`, `redo`, `undo_count` | plug-ins can group undo steps, but not undo, redo or count them |
+| workspace `current_image` with several open images | GIMP does not tell plug-ins which image is active |
+| color management `soft_proofing` | plug-ins can set the simulation profile, but not switch the proof view |
+| gmic `apply`, `apply_named` | GIMP 3 has no `plug-in-gmic` procedure; use `gimp_gegl_tool` |
+| paths `create` | GIMP 3.2.6 loses paths when it reloads an XCF with an empty path; use `import_svg` |
+| PDB arguments that are arrays of numbers | GIMP's Python binding cannot set them |
 
 ## Agentic
 

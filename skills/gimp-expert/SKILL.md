@@ -24,24 +24,24 @@ description: Professional image editing with GIMP 3 via portmanteau tools, PDB p
 | `gimp_batch_tool` | folder resize/convert/watermark |
 | `gimp_system_tool` | status, help, diagnostics, version |
 | `gimp_pdb_tool` | **Universal PDB proxy** - call any GIMP procedure by name (selections, text, channels, plug-ins, etc.) |
-| `gimp_workspace_tool` | list images, undo/redo, undo groups, metadata, resolution |
+| `gimp_workspace_tool` | list images, undo groups, metadata, resolution (undo, redo: `not_implemented`) |
 | `gimp_channel_tool` | create, delete, list, set color/opacity, duplicate channels |
 | `gimp_animation_tool` | list frames, set delay, optimize/export GIF |
-| `gimp_paths_tool` | create, delete, stroke, import/export SVG, vector paths |
+| `gimp_paths_tool` | delete, stroke, rename, import/export SVG, vector paths (create: `not_implemented`) |
 | `gimp_parasites_tool` | XCF metadata: list, attach, detach parasites on images/drawables |
-| `gimp_gmic_tool` | G'MIC filter integration - 500+ filters via plug-in-gmic |
+| `gimp_gmic_tool` | G'MIC filter names; applying them returns `not_implemented`, use `gimp_gegl_tool` |
 | `gimp_gegl_tool` | GEGL non-destructive editing operations |
-| `gimp_color_management_tool` | ICC profiles, assignment, conversion, soft proofing |
+| `gimp_color_management_tool` | ICC profiles, assignment, conversion, simulation profile (soft proofing: `not_implemented`) |
 
 ## gimp_pdb_tool
 
-A generic escape hatch that accepts a **procedure name** (e.g. `gimp-selection-all`, `plug-in-gauss`, `gimp-text-layer-set-font`) and optional **positional args**. Runs via Live Bridge (TCP to running GIMP) or Headless CLI (batch mode). Use this for any operation not yet wrapped by the domain tools.
+A generic escape hatch that accepts a **procedure name** (e.g. `gimp-selection-all`, `gimp-drawable-invert`, `gimp-text-layer-set-font`) and optional **positional args**. Runs via Live Bridge (TCP to running GIMP) or Headless CLI (batch mode). Use this for any operation not yet wrapped by the domain tools.
 
 ### Examples
 - `gimp_pdb_tool("gimp-selection-all", [image_id])` - select entire image
 - `gimp_pdb_tool("gimp-selection-feather", [image_id, 5.0])` - feather selection
 - `gimp_pdb_tool("gimp-text-layer-set-font", [layer_id, "Arial"])` - change text font
-- `gimp_pdb_tool("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])` - Gaussian blur
+- `gimp_pdb_tool("gimp-drawable-invert", ["$layer", False], input_path="in.png", output_path="out.png")` - invert a file (headless GIMP has no open image)
 
 ## Safety
 

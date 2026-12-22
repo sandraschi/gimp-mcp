@@ -26,12 +26,12 @@ just tools
 The `gimp_pdb_tool` tool at `src/gimp_mcp/tools/pdb_proxy.py` calls any GIMP PDB procedure by name.
 
 ```
-gimp_pdb_tool(procedure: str, args: list[Any] | None = None) -> dict
+gimp_pdb_tool(procedure, args=None, input_path=None, output_path=None, overwrite=False) -> dict
 ```
 
 Returns:
 ```json
-{"success": true, "result": "...", "mode": "live"}
+{"success": true, "procedure": "gimp-version", "result": "3.2.6", "error": null, "mode": "live"}
 ```
 
 ### Examples
@@ -43,14 +43,14 @@ gimp_pdb_tool("gimp-version")
 # Feather selection
 gimp_pdb_tool("gimp-selection-feather", [image_id, 5.0])
 
-# Apply Gaussian blur
-gimp_pdb_tool("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])
+# Invert the top layer of a file
+gimp_pdb_tool("gimp-drawable-invert", ["$layer", False], input_path="in.png", output_path="out.png")
 
 # Set text layer font
 gimp_pdb_tool("gimp-text-layer-set-font", [layer_id, "Arial"])
 ```
 
-The proxy tries GIMP 3 GI API (hyphenated names) first, then falls back to `gimpfu` (underscore names).
+`image_id` and `layer_id` are only valid in the GIMP that returned them, so they need the Live Bridge. See [TOOLS.md](../TOOLS.md) for argument types and limits.
 
 ## Tools Reference
 
@@ -62,19 +62,19 @@ All 17 portmanteau tools and their operations:
 | `gimp_transform_tool` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
 | `gimp_color_tool` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, threshold, posterize, desaturate, colorize, auto_levels, auto_color |
 | `gimp_filter_tool` | 8 | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow |
-| `gimp_layer_tool` | 8 | create, duplicate, delete, merge, flatten, reorder, properties, info |
+| `gimp_layer_tool` | 10 | create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, info |
 | `gimp_analysis_tool` | 8 | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata |
 | `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
 | `gimp_system_tool` | 8 | status, help, diagnostics, cache, config, performance, tools, version |
 | `gimp_pdb_tool` | ∞ | pdb_call - any GIMP PDB procedure by name |
-| `gimp_workspace_tool` | 10 | list_images, current_image, undo, redo, undo_count, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit |
+| `gimp_workspace_tool` | 10 | list_images, current_image, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit; undo, redo and undo_count return `not_implemented` |
 | `gimp_channel_tool` | 8 | create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info |
 | `gimp_animation_tool` | 5 | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count |
-| `gimp_paths_tool` | 8 | create, delete, list, stroke, import_svg, export_svg, set_name, get_points |
+| `gimp_paths_tool` | 8 | delete, list, stroke, import_svg, export_svg, set_name, get_points; create returns `not_implemented` |
 | `gimp_parasites_tool` | 9 | list_image, list_drawable, attach_image, attach_drawable, detach_image, detach_drawable, get_image, get_drawable, get_animation_delay |
-| `gimp_gmic_tool` | 4 | list_categories, list_filters, apply, apply_named |
+| `gimp_gmic_tool` | 4 | list_categories, list_filters; apply and apply_named return `not_implemented` |
 | `gimp_gegl_tool` | 2 | list_ops, apply (non-destructive GEGL ops) |
-| `gimp_color_management_tool` | 7 | profile_info, assign_profile, convert_profile, get_effective_profile, soft_proofing, simulation_profile, list_profiles |
+| `gimp_color_management_tool` | 7 | profile_info, assign_profile, convert_profile, get_effective_profile, simulation_profile, list_profiles; soft_proofing returns `not_implemented` |
 
 ## Python-Fu vs Script-Fu
 

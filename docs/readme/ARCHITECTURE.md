@@ -66,7 +66,7 @@ A Vite + React SPA with 12 pages:
 
 ### Layer 4: GIMP Bridge (`gimp_mcp/plugins/gimp_mcp_bridge/`)
 
-A GIMP 3 plug-in (Gimp.PlugIn subclass) that opens a TCP server on port **10824** inside GIMP's main process. Accepts JSON payloads with a `"code"` field and executes them as Python inside GIMP.
+A GIMP 3 plug-in (Gimp.PlugIn subclass) that opens a TCP server on port **10824** in the plug-in process that GIMP starts. Accepts JSON payloads with a `"code"` field, executes them as Python with the GIMP API and returns what they printed.
 
 ## Portmanteau Design Pattern
 
@@ -83,14 +83,14 @@ Instead of registering 50+ individual tools (one per GIMP PDB procedure), GIMP M
 | `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
 | `gimp_system_tool` | 8 | health, help, diagnostics, cache, config, performance, tools, version |
 | `gimp_pdb_tool` | ∞ | *any GIMP PDB procedure by name* |
-| `gimp_workspace_tool` | 10 | list_images, undo/redo, undo_groups, metadata, resolution |
+| `gimp_workspace_tool` | 10 | list_images, undo_groups, metadata, resolution (undo, redo: `not_implemented`) |
 | `gimp_channel_tool` | 8 | create, delete, list, set_color, set_opacity, duplicate |
 | `gimp_animation_tool` | 5 | list_frames, set_delay, optimize_gif, export_gif |
-| `gimp_paths_tool` | 8 | create, delete, stroke, import/export SVG, vector points |
+| `gimp_paths_tool` | 8 | delete, stroke, import/export SVG, vector points (create: `not_implemented`) |
 | `gimp_parasites_tool` | 9 | list/attach/detach/get image + drawable parasites |
-| `gimp_gmic_tool` | 4 | list_categories, list_filters, apply, apply_named |
+| `gimp_gmic_tool` | 4 | list_categories, list_filters (apply, apply_named: `not_implemented`) |
 | `gimp_gegl_tool` | 2 | list_ops, apply (GEGL non-destructive editing) |
-| `gimp_color_management_tool` | 7 | profile_info, assign/convert profile, proofing |
+| `gimp_color_management_tool` | 7 | profile_info, assign/convert profile, simulation profile (soft_proofing: `not_implemented`) |
 
 This reduces discovery surface for LLMs while preserving full GIMP capabilities.
 

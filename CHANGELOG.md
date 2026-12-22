@@ -2,6 +2,15 @@
 ## [Unreleased] - 2026-12-22
 
 ### Fixed
+- Tools that run code inside GIMP work on GIMP 3.2. Each operation is checked against GIMP 3.2.6 in `tests/test_real_gimp.py`:
+  - `gimp_gegl_tool` lists the available operations and applies them as filters; both used functions that GIMP 3 does not have
+  - `gimp_pdb_tool` returns the values of a procedure instead of the text of a `Gimp.ValueArray`, converts arguments to the types the procedure expects, and reports unknown procedures and failed calls
+  - `gimp_channel_tool`, `gimp_paths_tool`, `gimp_parasites_tool`, `gimp_color_management_tool` and `gimp_workspace_tool` use the GIMP 3 API and save their changes
+  - `gimp_layer_tool` keeps the other layers, blend modes and opacity when it edits an XCF file
+  - `gimp_snapshot_tool` and the capture operation of `gimp_render_tool` no longer flatten the open image
+- A headless call starts GIMP without its interface. It failed whenever another GIMP was open
+- Live Bridge: the plug-in serves until GIMP is closed and returns what the code printed. It ended as soon as it was started, and every call fell back to headless. Run `just bridge-install` to update the installed plug-in
+- PNG, JPEG, TIFF and WebP files saved by these tools keep the color profile of the image
 - Tool names in docs, prompts, help output and metadata now match the registered `*_tool` names (`gimp_file` -> `gimp_file_tool`); agentic tool is `agentic_gimp_workflow`
 - Tool counts: 30 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card)
 - `gimp_file_tool` (save, convert), `gimp_transform_tool`, `gimp_color_tool` and `gimp_filter_tool` failed on every call because the wrappers passed parameters the functions do not have
@@ -17,11 +26,17 @@
 - Ruff and Biome errors; bare `pytest` now collects only `tests/`
 
 ### Added
+- `input_path`, `output_path`, `image_id`, `layer_index` and `overwrite` on the tools that run inside GIMP: a headless GIMP has no open image, so they load the file, change it and save it
+- `gimp_pdb_tool`: `"$image"`, `"$layer"` and `"$layers"` stand for the loaded file
+- `gimp_gegl_tool`: `merge` renders the operation into the layer
+- `tests/test_gimp_code.py` (generated code, without GIMP) and `tests/test_real_gimp.py` (all operations in a real GIMP, skipped when it is not installed)
+- `GIMP_MCP_BRIDGE_PORT` environment variable for the port of the bridge plug-in
 - `tests/test_surface_consistency.py`: fails when docs or metadata name unregistered tools
 - `tests/test_mcp_surface.py`: calls the image tools through MCP and runs every demo
 - The webapp backend registers the portmanteau tools; the stdio server registers the prompts, resources and capabilities card
 
 ### Changed
+- What GIMP 3.2 cannot do returns `not_implemented`: undo, redo and undo count, soft proofing, G'MIC filters, creating an empty path, PDB arguments that are arrays of numbers
 - Demos rewritten to use existing operations on image files; `gmic_art_pipeline` is now `art_pipeline`; `meme_generator` and `iterative_bg_remove` report `not_implemented`
 
 ### Removed
