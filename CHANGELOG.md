@@ -2,6 +2,7 @@
 ## [Unreleased] - 2026-12-22
 
 ### Fixed
+- The metrics server on port 9073 listened on all network interfaces, which makes Windows Firewall prompt. It now uses `127.0.0.1`; set `PROMETHEUS_HOST=0.0.0.0` to open it (the Docker image does)
 - Tools that run code inside GIMP work on GIMP 3.2. Each operation is checked against GIMP 3.2.6 in `tests/test_real_gimp.py`:
   - `gimp_gegl_tool` lists the available operations and applies them as filters; both used functions that GIMP 3 does not have
   - `gimp_pdb_tool` returns the values of a procedure instead of the text of a `Gimp.ValueArray`, converts arguments to the types the procedure expects, and reports unknown procedures and failed calls

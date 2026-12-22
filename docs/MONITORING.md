@@ -20,6 +20,7 @@ Environment:
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `GIMP_MCP_METRICS_ENABLED` | `true` | Disable with `false` |
+| `PROMETHEUS_HOST` | `127.0.0.1` | Sidecar bind address (the Docker image sets `0.0.0.0`) |
 | `PROMETHEUS_PORT` | `9073` | Sidecar metrics port |
 | `GIMP_MCP_LOG_FORMAT` | text | Set `json` for Loki |
 | `GIMP_MCP_LOG_LEVEL` | INFO | Log level |

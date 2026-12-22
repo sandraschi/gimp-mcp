@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
 ENV MCP_HOST=0.0.0.0
 ENV MCP_PORT=10773
+ENV PROMETHEUS_HOST=0.0.0.0
 ENV PROMETHEUS_PORT=9073
 ENV GIMP_MCP_METRICS_ENABLED=true
 ENV GIMP_MCP_LOG_FORMAT=json
