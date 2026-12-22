@@ -12,7 +12,7 @@ from typing import Any, Literal
 from ..config import GimpConfig
 from ..interaction_manager import GimpInteractionManager
 from ..utils.execution_mode import describe_execution_mode
-from ..utils.gimp_exec import build_code, parse_output
+from ..utils.gimp_exec import build_code, parse_output, run_in_gimp
 from ..utils.gimp_runtime import bridge_available, execute_bridge_python, get_bridge_wrapper
 from ..utils.telemetry import set_bridge_connected, set_execution_mode
 
@@ -117,14 +117,16 @@ async def get_state_snapshot(
     max_size: int = 1024,
     region: dict[str, int] | None = None,
     image_id: int | None = None,
+    input_path: str | None = None,
     interaction_manager: GimpInteractionManager | None = None,
     config: GimpConfig | None = None,
 ) -> dict[str, Any]:
-    """Return a live base64 PNG of the current GIMP image state.
+    """Return a base64 PNG of the open GIMP image, or of the file input_path.
 
     Ported from the maorcc/gimp-mcp pattern - enables the AI to "see"
     the current image mid-workflow without saving to disk.
     Optional region crops to (x, y, width, height) for detail inspection.
+    A file does not need the live bridge: a headless GIMP can read it.
 
     ## Return Format
     {"success": true, "image_base64": "...", "mime_type": "image/png"}
@@ -135,8 +137,11 @@ async def get_state_snapshot(
     """
     cfg = config or (interaction_manager.config if interaction_manager else GimpConfig())
     bridge = get_bridge_wrapper(cfg)
-    alive = await bridge_available(bridge, cfg)
-    if not alive:
+    if input_path:
+        source = Path(input_path).resolve()
+        if not source.is_file():
+            return {"success": False, "error": f"File not found: {input_path}"}
+    elif not await bridge_available(bridge, cfg):
         return {
             "success": False,
             "error": "GIMP Live Bridge required for snapshot",
@@ -144,7 +149,11 @@ async def get_state_snapshot(
         }
     with tempfile.TemporaryDirectory() as folder:
         png = Path(folder) / "snapshot.png"
-        payload = await _run_live(bridge, cfg, "snapshot", {"png_path": str(png), "max_size": max_size, "region": region, "image_id": image_id})
+        params = {"png_path": str(png), "max_size": max_size, "region": region, "image_id": image_id}
+        if input_path:
+            payload = await run_in_gimp(interaction_manager, "snapshot", params | {"input_path": str(source)})
+        else:
+            payload = await _run_live(bridge, cfg, "snapshot", params)
         if not payload["success"]:
             return {"success": False, "error": payload["error"]}
         encoded = base64.b64encode(png.read_bytes()).decode("ascii")

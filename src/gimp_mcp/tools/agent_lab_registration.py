@@ -60,8 +60,9 @@ def register_agent_lab_tools(
         max_size: Annotated[int, Field(description="Scale to fit within max_size x max_size (default 1024).")] = 1024,
         region: Annotated[dict[str, int] | None, Field(description="Optional crop region {x, y, width, height}.")] = None,
         image_id: Annotated[int | None, Field(description="Image to capture. Required when several images are open in GIMP.")] = None,
+        input_path: Annotated[str | None, Field(description="Image file to look at instead of an open image, also XCF. Works without the live bridge.")] = None,
     ) -> dict[str, Any]:
-        """Return a live base64 PNG of the current GIMP image state.
+        """Return a base64 PNG of the open GIMP image, or of an image file.
 
         The AI can \"see\" the image mid-workflow without saving to disk.
         Use region to zoom into a specific area for detail inspection.
@@ -70,6 +71,7 @@ def register_agent_lab_tools(
             max_size=max_size,
             region=region,
             image_id=image_id,
+            input_path=input_path,
             interaction_manager=interaction_manager,
             config=config,
         )

@@ -41,6 +41,8 @@ async def gimp_layer(
         "info",
         "rename",
         "visibility",
+        "add_text",
+        "remove_background",
     ],
     input_path: str,
     output_path: str,
@@ -62,6 +64,19 @@ async def gimp_layer(
     merge_visible: bool = False,
     # Reorder
     new_position: int = 0,
+    # Text
+    text: str | None = None,
+    font: str = "Sans-serif Bold",
+    font_size: float | None = None,
+    color: str = "white",
+    outline_color: str = "black",
+    outline_width: float = 0,
+    position: str = "bottom",
+    margin: int | None = None,
+    # Background removal
+    threshold: float = 15,
+    shrink: int = 1,
+    feather: float = 1,
     # Common
     overwrite: bool = False,
     # Dependencies
@@ -90,6 +105,8 @@ async def gimp_layer(
     - info: Get layer information
     - rename: Rename layer
     - visibility: Toggle layer visibility
+    - add_text: Add a text layer
+    - remove_background: Make a plain background transparent
 
     NOTE: GIMP performs every operation except info and flatten of formats that
     Pillow reads. Only XCF and PSD outputs keep the layers; other formats get the
@@ -107,6 +124,10 @@ async def gimp_layer(
             - "info": Get layer info (requires: input_path)
             - "rename": Rename layer (requires: layer_index, layer_name)
             - "visibility": Toggle visibility (requires: layer_index, visible)
+            - "add_text": Add a text layer on top (requires: text)
+            - "remove_background": Clear the area that touches the four corners and
+              has their color (requires: a plain background). The result reports
+              transparent_percent, to judge whether the threshold fits
 
         input_path: Path to source image (XCF, PSD, TIFF). Required for all.
 
@@ -141,6 +162,21 @@ async def gimp_layer(
         merge_visible: Merge all visible layers. Used by: merge. Default: False
 
         new_position: New position in stack. Used by: reorder. 0 = top
+
+        text, font, font_size, color: Used by: add_text. The font size is in pixels,
+            default one seventh of the image height. Text wider than the image is
+            made smaller.
+
+        outline_color, outline_width: Outline of the text in pixels. Default: none
+
+        position: Used by: add_text. "top", "center" or "bottom"
+
+        margin: Used by: add_text. Distance to the image edge in pixels
+
+        threshold: Used by: remove_background. Color tolerance, 0-100
+
+        shrink, feather: Used by: remove_background. Pixels to trim off the subject
+            and to soften its edge
 
     Returns:
         Dict containing layer operation results.
@@ -203,6 +239,17 @@ async def gimp_layer(
                 "merge_down": merge_down,
                 "merge_visible": merge_visible,
                 "new_position": new_position,
+                "text": text,
+                "font": font,
+                "font_size": font_size,
+                "color": color,
+                "outline_color": outline_color,
+                "outline_width": outline_width,
+                "position": position,
+                "margin": margin,
+                "threshold": threshold,
+                "shrink": shrink,
+                "feather": feather,
             }
             return await _run_layer_op(operation, input_path, output_path, overwrite, settings, cli_wrapper, start_time)
 
@@ -342,6 +389,21 @@ def _layer_op(operation: str, settings: dict[str, Any]) -> tuple[str, dict[str, 
         if not changes:
             raise ValueError("properties needs opacity, blend_mode, visible or locked")
         return "layer_set", {"layer_index": settings["layer_index"], **changes}
+    if operation == "add_text":
+        if not (settings["text"] or "").strip():
+            raise ValueError("text is required for add_text")
+        if settings["position"] not in ("top", "center", "bottom"):
+            raise ValueError(f"Unknown position: {settings['position']}. Use top, center or bottom")
+        if settings["outline_width"] < 0 or (settings["font_size"] is not None and settings["font_size"] <= 0):
+            raise ValueError("font_size must be above 0 and outline_width must not be negative")
+        keys = ("text", "font", "font_size", "color", "outline_color", "outline_width", "position", "margin")
+        return "layer_add_text", {k: settings[k] for k in keys}
+    if operation == "remove_background":
+        if not 0 <= settings["threshold"] <= 100:
+            raise ValueError("threshold must be between 0 and 100")
+        if settings["shrink"] < 0 or settings["feather"] < 0:
+            raise ValueError("shrink and feather must not be negative")
+        return "layer_remove_background", {k: settings[k] for k in ("layer_index", "threshold", "shrink", "feather")}
     if operation in ("info", "flatten", "duplicate", "delete", "reorder"):
         return f"layer_{operation}", settings
     raise ValueError(f"Unknown operation: {operation}")

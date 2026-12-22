@@ -131,6 +131,8 @@ PORTMANTEAU_TOOLS = [
             "info",
             "rename",
             "visibility",
+            "add_text",
+            "remove_background",
         ],
     },
     {

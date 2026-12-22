@@ -250,7 +250,7 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
 
     @app.tool(annotations=MUTATING, version="4.1.0")
     async def gimp_layer_tool(
-        operation: Annotated[str, Field(description="Operation to execute: create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, info.")],
+        operation: Annotated[str, Field(description="Operation to execute: create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, add_text, remove_background, info.")],
         input_path: Annotated[str, Field(description="Source image file path.")],
         output_path: Annotated[str, Field(description="Destination image file path. XCF and PSD keep the layers.")],
         layer_name: Annotated[str | None, Field(description="Name for create, duplicate and rename.")] = None,
@@ -266,6 +266,17 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         fill_color: Annotated[str, Field(description="create: transparent, white, black, foreground, background.")] = "transparent",
         width: Annotated[int | None, Field(description="create: layer width in pixels. Default: image width.")] = None,
         height: Annotated[int | None, Field(description="create: layer height in pixels. Default: image height.")] = None,
+        text: Annotated[str | None, Field(description="add_text: the text of the new layer.")] = None,
+        font: Annotated[str, Field(description="add_text: font name as GIMP lists it, or how it begins.")] = "Sans-serif Bold",
+        font_size: Annotated[float | None, Field(description="add_text: size in pixels. Default: a seventh of the image height. Text wider than the image is made smaller.")] = None,
+        color: Annotated[str, Field(description="add_text: text color (CSS color name or #rrggbb).")] = "white",
+        outline_color: Annotated[str, Field(description="add_text: outline color (CSS color name or #rrggbb).")] = "black",
+        outline_width: Annotated[float, Field(description="add_text: outline width in pixels, 0 = none. Needs GIMP 3.2.")] = 0,
+        position: Annotated[str, Field(description="add_text: top, center or bottom.")] = "bottom",
+        margin: Annotated[int | None, Field(description="add_text: distance to the image edge in pixels.")] = None,
+        threshold: Annotated[float, Field(description="remove_background: color tolerance 0-100. Raise it while transparent_percent is too low.")] = 15,
+        shrink: Annotated[int, Field(description="remove_background: pixels to trim off the subject, against a colored rim.")] = 1,
+        feather: Annotated[float, Field(description="remove_background: pixels over which the edge fades.")] = 1,
         overwrite: Annotated[bool, Field(description="Allow replacing an existing output file.")] = False,
     ) -> dict[str, Any]:
         """Consolidated layer management operations for GIMP.
@@ -280,6 +291,8 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         ## Examples
         gimp_layer_tool(operation="info", input_path="/images/photo.xcf", output_path="/images/photo.xcf")
         gimp_layer_tool(operation="flatten", input_path="/images/photo.xcf", output_path="/images/flattened.png")
+        gimp_layer_tool(operation="add_text", input_path="/images/cat.jpg", output_path="/images/meme.png", text="HELLO", outline_width=4)
+        gimp_layer_tool(operation="remove_background", input_path="/images/vase.jpg", output_path="/images/vase.png", threshold=15)
         """
         return await gimp_layer(
             operation=operation,
@@ -298,6 +311,17 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
             fill_color=fill_color,
             width=width,
             height=height,
+            text=text,
+            font=font,
+            font_size=font_size,
+            color=color,
+            outline_color=outline_color,
+            outline_width=outline_width,
+            position=position,
+            margin=margin,
+            threshold=threshold,
+            shrink=shrink,
+            feather=feather,
             overwrite=overwrite,
             cli_wrapper=executor,
             config=config,

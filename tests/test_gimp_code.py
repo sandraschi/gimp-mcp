@@ -57,6 +57,30 @@ def files(tmp_path):
     return tmp_path
 
 
+@pytest.mark.parametrize(
+    ("operation", "settings", "expected"),
+    [
+        ("add_text", {"text": "Hi", "position": "top"}, ("layer_add_text", {"text": "Hi", "position": "top", "font": "Sans-serif Bold"})),
+        ("remove_background", {"threshold": 20, "shrink": 2}, ("layer_remove_background", {"threshold": 20, "shrink": 2, "layer_index": 0})),
+        ("add_text", {}, "text is required"),
+        ("add_text", {"text": "Hi", "position": "left"}, "Unknown position"),
+        ("add_text", {"text": "Hi", "font_size": 0}, "font_size"),
+        ("remove_background", {"threshold": 101}, "between 0 and 100"),
+        ("remove_background", {"feather": -1}, "negative"),
+    ],
+)
+def test_text_and_background_parameters(gimp, files, operation, settings, expected):
+    result = run(gimp_layer(operation, str(files / "in.png"), str(files / "new.png"), cli_wrapper=gimp, **settings))
+    if isinstance(expected, str):
+        assert expected in result["error"]
+        assert not gimp.calls
+    else:
+        assert result["success"]
+        name, params = gimp.calls[0]
+        assert name == expected[0]
+        assert expected[1].items() <= params.items()
+
+
 def run(coroutine):
     return asyncio.run(coroutine)
 

@@ -630,6 +630,80 @@ def layer_set(image, p):
     return layers_json(image)
 
 
+def find_font(name):
+    if not Gimp.fonts_get_list(""):
+        # The headless GIMP starts without fonts to save time.
+        Gimp.fonts_refresh()
+    exact = Gimp.Font.get_by_name(name)
+    if exact is not None:
+        return exact
+    matches = Gimp.fonts_get_list("(?i)^" + re.escape(name))
+    if not matches:
+        raise OpError(f"GIMP has no font named {name!r}")
+    return matches[0]
+
+
+@op(writes=True)
+def layer_add_text(image, p):
+    """Add a text layer on top, shrunk when needed so that it fits the image width."""
+    margin = p["margin"] if p.get("margin") is not None else round(image.get_height() * 0.03)
+    room = image.get_width() - 2 * margin
+    if room <= 0:
+        raise OpError("The margin leaves no room for the text")
+    size = p.get("font_size") or image.get_height() / 7
+    pixels = Gimp.Unit.pixel()
+    layer = Gimp.TextLayer.new(image, p["text"], find_font(p["font"]), size, pixels)
+    if layer is None:
+        raise OpError(f"GIMP could not create the text: {Gimp.get_pdb().get_last_error()}")
+    check(image.insert_layer(layer, None, 0), "Inserting the text layer")
+    if layer.get_width() > room:
+        size = size * room / layer.get_width()
+        check(layer.set_font_size(size, pixels), "Setting the font size")
+    check(layer.set_color(parse_color(p["color"])), "Setting the text color")
+    check(layer.set_justification(Gimp.TextJustification.CENTER), "Centering the text")
+    if p.get("outline_width"):
+        if not hasattr(layer, "set_outline"):
+            raise OpError("Text outlines need GIMP 3.2")
+        check(layer.set_outline(Gimp.TextOutline.STROKE_FILL), "Setting the outline")
+        check(layer.set_outline_color(parse_color(p["outline_color"])), "Setting the outline color")
+        check(layer.set_outline_width(p["outline_width"], pixels), "Setting the outline width")
+    free = image.get_height() - layer.get_height()
+    y = {"top": margin, "center": free // 2, "bottom": free - margin}[p["position"]]
+    check(layer.set_offsets((image.get_width() - layer.get_width()) // 2, y), "Placing the text")
+    return {**layers_json(image), "font": layer.get_font().get_name(), "font_size": round(size, 1)}
+
+
+@op(writes=True)
+def layer_remove_background(image, p):
+    """Clear the area around the subject: what matches the color at the four corners and touches them."""
+    layer = pick_layer(image, p)
+    if not layer.has_alpha():
+        check(layer.add_alpha(), "Adding an alpha channel")
+    width, height = layer.get_width(), layer.get_height()
+    _ok, left, top = layer.get_offsets()
+    Gimp.context_push()
+    try:
+        Gimp.context_set_antialias(True)
+        Gimp.context_set_feather(False)
+        Gimp.context_set_sample_merged(False)
+        Gimp.context_set_sample_transparent(True)
+        Gimp.context_set_sample_threshold(p["threshold"] / 100)
+        Gimp.Selection.none(image)
+        for x, y in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
+            image.select_contiguous_color(Gimp.ChannelOps.ADD, layer, left + x, top + y)
+        # Growing the selection eats the rim of background color around the subject.
+        if p["shrink"]:
+            Gimp.Selection.grow(image, p["shrink"])
+        if p["feather"]:
+            Gimp.Selection.feather(image, p["feather"])
+        layer.edit_clear()
+        Gimp.Selection.none(image)
+    finally:
+        Gimp.context_pop()
+    _ok, mean, *_rest = layer.histogram(Gimp.HistogramChannel.ALPHA, 0.0, 1.0)
+    return {**layers_json(image), "transparent_percent": round(100 - mean / 2.55, 1)}
+
+
 # --- Paths ------------------------------------------------------------------
 
 

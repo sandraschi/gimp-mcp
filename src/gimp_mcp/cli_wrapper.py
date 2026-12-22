@@ -9,6 +9,7 @@ import asyncio
 import logging
 import os
 import platform
+import subprocess
 from pathlib import Path
 
 from .config import GimpConfig
@@ -286,6 +287,7 @@ class GimpCliWrapper:
                 stderr=asyncio.subprocess.PIPE,
                 cwd=self.config.temp_directory,
                 env=self._get_environment(),
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
 
             # Wait for completion with timeout

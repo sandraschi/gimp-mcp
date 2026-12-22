@@ -436,8 +436,8 @@ def _compare_images(path1: Path, path2: Path) -> dict[str, Any]:
                 "mse": round(mse, 2),
                 "max_difference": int(np.max(diff)),
                 "mean_difference": round(np.mean(diff), 2),
-                "identical": mse == 0,
-                "similar": ssim > 0.95,
+                "identical": bool(mse == 0),
+                "similar": bool(ssim > 0.95),
             },
         ).model_dump()
 
