@@ -15,23 +15,23 @@ just lint                                # Ruff + Biome
 ## 17 Portmanteau Tools
 | Tool | Operations | Mode |
 |------|-----------|------|
-| `gimp_file` | load, save, convert, info, validate, list_formats | READ_ONLY / MUTATING |
-| `gimp_transform` | resize, crop, rotate, flip, scale, perspective, autocrop | MUTATING |
-| `gimp_color` | brightness_contrast, levels, curves, color_balance, HSL, colorize, threshold, posterize, desaturate, invert, auto_levels, auto_color | MUTATING |
-| `gimp_filter` | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow | MUTATING |
-| `gimp_layer` | create, duplicate, delete, merge, flatten, reorder, properties, info | MUTATING |
-| `gimp_analysis` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
-| `gimp_batch` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
-| `gimp_system` | status, help, diagnostics, cache, config, performance, tools, version | READ_ONLY |
-| `gimp_workspace` | list_images, current_image, undo/redo, metadata, resolution | READ_ONLY |
-| `gimp_channel` | create, delete, list, set_color, set_opacity, show_masked, duplicate, info | MUTATING |
-| `gimp_animation` | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count | MUTATING |
-| `gimp_paths` | create, delete, list, stroke, import/export SVG, set_name, get_points | MUTATING |
-| `gimp_parasites` | list/attach/detach image/drawable parasites | MUTATING |
-| `gimp_color_management` | profile_info, assign/convert profile, soft_proofing, simulation, list_profiles | READ_ONLY |
-| `gimp_gegl` | list_ops, apply (non-destructive GEGL graph) | MUTATING |
-| `gimp_gmic` | list_categories, apply, apply_named (500+ G'MIC filters) | MUTATING |
-| `gimp_pdb` | Call ANY GIMP PDB procedure by name | MUTATING |
+| `gimp_file_tool` | load, save, convert, info, validate, list_formats | READ_ONLY / MUTATING |
+| `gimp_transform_tool` | resize, crop, rotate, flip, scale, perspective, autocrop | MUTATING |
+| `gimp_color_tool` | brightness_contrast, levels, curves, color_balance, HSL, colorize, threshold, posterize, desaturate, invert, auto_levels, auto_color | MUTATING |
+| `gimp_filter_tool` | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow | MUTATING |
+| `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties, info | MUTATING |
+| `gimp_analysis_tool` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
+| `gimp_batch_tool` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
+| `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | READ_ONLY |
+| `gimp_workspace_tool` | list_images, current_image, undo/redo, metadata, resolution | READ_ONLY |
+| `gimp_channel_tool` | create, delete, list, set_color, set_opacity, show_masked, duplicate, info | MUTATING |
+| `gimp_animation_tool` | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count | MUTATING |
+| `gimp_paths_tool` | create, delete, list, stroke, import/export SVG, set_name, get_points | MUTATING |
+| `gimp_parasites_tool` | list/attach/detach image/drawable parasites | MUTATING |
+| `gimp_color_management_tool` | profile_info, assign/convert profile, soft_proofing, simulation, list_profiles | READ_ONLY |
+| `gimp_gegl_tool` | list_ops, apply (non-destructive GEGL graph) | MUTATING |
+| `gimp_gmic_tool` | list_categories, apply, apply_named (500+ G'MIC filters) | MUTATING |
+| `gimp_pdb_tool` | Call ANY GIMP PDB procedure by name | MUTATING |
 
 ## Linting
 - Python: `ruff` (E/F/W/I/B/S/UP/RUF, line length 120)

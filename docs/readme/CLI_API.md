@@ -23,10 +23,10 @@ just tools
 
 ## PDB Proxy Tool
 
-The `gimp_pdb` tool at `src/gimp_mcp/tools/pdb_proxy.py` calls any GIMP PDB procedure by name.
+The `gimp_pdb_tool` tool at `src/gimp_mcp/tools/pdb_proxy.py` calls any GIMP PDB procedure by name.
 
 ```
-gimp_pdb(procedure: str, args: list[Any] | None = None) -> dict
+gimp_pdb_tool(procedure: str, args: list[Any] | None = None) -> dict
 ```
 
 Returns:
@@ -38,16 +38,16 @@ Returns:
 
 ```python
 # Get GIMP version
-gimp_pdb("gimp-version")
+gimp_pdb_tool("gimp-version")
 
 # Feather selection
-gimp_pdb("gimp-selection-feather", [image_id, 5.0])
+gimp_pdb_tool("gimp-selection-feather", [image_id, 5.0])
 
 # Apply Gaussian blur
-gimp_pdb("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])
+gimp_pdb_tool("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])
 
 # Set text layer font
-gimp_pdb("gimp-text-layer-set-font", [layer_id, "Arial"])
+gimp_pdb_tool("gimp-text-layer-set-font", [layer_id, "Arial"])
 ```
 
 The proxy tries GIMP 3 GI API (hyphenated names) first, then falls back to `gimpfu` (underscore names).
@@ -58,23 +58,23 @@ All 17 portmanteau tools and their operations:
 
 | Tool | Ops | Operations |
 |------|-----|------------|
-| `gimp_file` | 6 | load, save, convert, info, validate, list_formats |
-| `gimp_transform` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
-| `gimp_color` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, threshold, posterize, desaturate, colorize, auto_levels, auto_color |
-| `gimp_filter` | 8 | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow |
-| `gimp_layer` | 8 | create, duplicate, delete, merge, flatten, reorder, properties, info |
-| `gimp_analysis` | 8 | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata |
-| `gimp_batch` | 6 | resize, convert, process, watermark, rename, optimize |
-| `gimp_system` | 8 | status, help, diagnostics, cache, config, performance, tools, version |
-| `gimp_pdb` | ∞ | pdb_call — any GIMP PDB procedure by name |
-| `gimp_workspace` | 10 | list_images, current_image, undo, redo, undo_count, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit |
-| `gimp_channel` | 8 | create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info |
-| `gimp_animation` | 5 | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count |
-| `gimp_paths` | 8 | create, delete, list, stroke, import_svg, export_svg, set_name, get_points |
-| `gimp_parasites` | 9 | list_image, list_drawable, attach_image, attach_drawable, detach_image, detach_drawable, get_image, get_drawable, get_animation_delay |
-| `gimp_gmic` | 4 | list_categories, list_filters, apply, apply_named |
-| `gimp_gegl` | 2 | list_ops, apply (non-destructive GEGL ops) |
-| `gimp_color_management` | 7 | profile_info, assign_profile, convert_profile, get_effective_profile, soft_proofing, simulation_profile, list_profiles |
+| `gimp_file_tool` | 6 | load, save, convert, info, validate, list_formats |
+| `gimp_transform_tool` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
+| `gimp_color_tool` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, threshold, posterize, desaturate, colorize, auto_levels, auto_color |
+| `gimp_filter_tool` | 8 | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow |
+| `gimp_layer_tool` | 8 | create, duplicate, delete, merge, flatten, reorder, properties, info |
+| `gimp_analysis_tool` | 8 | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata |
+| `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
+| `gimp_system_tool` | 8 | status, help, diagnostics, cache, config, performance, tools, version |
+| `gimp_pdb_tool` | ∞ | pdb_call - any GIMP PDB procedure by name |
+| `gimp_workspace_tool` | 10 | list_images, current_image, undo, redo, undo_count, undo_group_start, undo_group_end, get_metadata, set_resolution, set_unit |
+| `gimp_channel_tool` | 8 | create, delete, list, set_color, set_opacity, set_show_masked, duplicate, info |
+| `gimp_animation_tool` | 5 | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count |
+| `gimp_paths_tool` | 8 | create, delete, list, stroke, import_svg, export_svg, set_name, get_points |
+| `gimp_parasites_tool` | 9 | list_image, list_drawable, attach_image, attach_drawable, detach_image, detach_drawable, get_image, get_drawable, get_animation_delay |
+| `gimp_gmic_tool` | 4 | list_categories, list_filters, apply, apply_named |
+| `gimp_gegl_tool` | 2 | list_ops, apply (non-destructive GEGL ops) |
+| `gimp_color_management_tool` | 7 | profile_info, assign_profile, convert_profile, get_effective_profile, soft_proofing, simulation_profile, list_profiles |
 
 ## Python-Fu vs Script-Fu
 

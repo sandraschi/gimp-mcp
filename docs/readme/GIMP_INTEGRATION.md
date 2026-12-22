@@ -34,17 +34,17 @@ The bridge provides these globals to all executed code:
 
 ## GIMP PDB Proxy
 
-The `gimp_pdb` tool at `tools/pdb_proxy.py:61` is a universal escape hatch to call **any** of GIMP's ~1000+ PDB procedures by name.
+The `gimp_pdb_tool` tool at `tools/pdb_proxy.py:61` is a universal escape hatch to call **any** of GIMP's ~1000+ PDB procedures by name.
 
 ```python
 # Selection feather
-gimp_pdb("gimp_selection_feather", [image_id, 5.0])
+gimp_pdb_tool("gimp_selection_feather", [image_id, 5.0])
 
 # Gaussian blur
-gimp_pdb("plug_in_gauss", [image_id, layer_id, 5.0, 5.0, 0])
+gimp_pdb_tool("plug_in_gauss", [image_id, layer_id, 5.0, 5.0, 0])
 
 # Set font on a text layer
-gimp_pdb("gimp_text_layer_set_font", [layer_id, "Arial"])
+gimp_pdb_tool("gimp_text_layer_set_font", [layer_id, "Arial"])
 ```
 
 The proxy handles both GIMP 3's GI API (hyphenated names like `gimp-version`) and the legacy `gimpfu` (underscore names like `gimp_version`). It tries GI first, falls back to `gimpfu`.
@@ -55,14 +55,14 @@ Beyond the universal proxy, the following dedicated portmanteau tools wrap speci
 
 | Tool | Purpose | Uses PDB |
 |------|---------|----------|
-| `gimp_workspace` | List open images, undo/redo groups, metadata, resolution | `gimp-image-list`, `gimp-image-undo`, `gimp-image-get-metadata` |
-| `gimp_channel` | Create/delete/set color/opacity on channels | `gimp-channel-new`, `gimp-channel-set-color`, etc. |
-| `gimp_animation` | Frame-based GIF animation (layers as frames) | `gimp-image-set-`, export via `file-gif-save` |
-| `gimp_paths` | SVG vector paths: create, stroke, import, export | `gimp-vectors-new`, `gimp-vectors-import-from-file` |
-| `gimp_parasites` | XCF metadata (parasites) on images/drawables | `gimp-image-get-parasite`, `gimp-image-attach-parasite` |
-| `gimp_gmic` | 500+ G'MIC filters via plug-in-gmic | `plug-in-gmic` with filter command strings |
-| `gimp_gegl` | GEGL non-destructive editing operations | `gegl-*` PDB procedures |
-| `gimp_color_management` | ICC profiles, assignment, conversion, soft proofing | `gimp-image-get-color-profile`, `gimp-image-convert-color-profile` |
+| `gimp_workspace_tool` | List open images, undo/redo groups, metadata, resolution | `gimp-image-list`, `gimp-image-undo`, `gimp-image-get-metadata` |
+| `gimp_channel_tool` | Create/delete/set color/opacity on channels | `gimp-channel-new`, `gimp-channel-set-color`, etc. |
+| `gimp_animation_tool` | Frame-based GIF animation (layers as frames) | `gimp-image-set-`, export via `file-gif-save` |
+| `gimp_paths_tool` | SVG vector paths: create, stroke, import, export | `gimp-vectors-new`, `gimp-vectors-import-from-file` |
+| `gimp_parasites_tool` | XCF metadata (parasites) on images/drawables | `gimp-image-get-parasite`, `gimp-image-attach-parasite` |
+| `gimp_gmic_tool` | 500+ G'MIC filters via plug-in-gmic | `plug-in-gmic` with filter command strings |
+| `gimp_gegl_tool` | GEGL non-destructive editing operations | `gegl-*` PDB procedures |
+| `gimp_color_management_tool` | ICC profiles, assignment, conversion, soft proofing | `gimp-image-get-color-profile`, `gimp-image-convert-color-profile` |
 
 ## GIMP Python-Fu Differences (GIMP 3)
 

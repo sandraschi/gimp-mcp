@@ -16,7 +16,7 @@ uv run ruff check src/                   # Lint
 - Logging: 11062
 
 ## Architecture
-- 17 portmanteau tools (gimp_file, gimp_transform, gimp_color, gimp_filter, gimp_layer, gimp_analysis, gimp_batch, gimp_system, gimp_workspace, gimp_channel, gimp_animation, gimp_paths, gimp_parasites, gimp_color_management, gimp_gegl, gimp_gmic, gimp_pdb)
+- 29 MCP tools: 8 Agent Lab, 4 agentic, 17 portmanteau (gimp_file_tool, gimp_transform_tool, gimp_color_tool, gimp_filter_tool, gimp_layer_tool, gimp_analysis_tool, gimp_batch_tool, gimp_system_tool, gimp_workspace_tool, gimp_channel_tool, gimp_animation_tool, gimp_paths_tool, gimp_parasites_tool, gimp_color_management_tool, gimp_gegl_tool, gimp_gmic_tool, gimp_pdb_tool)
 - Dual transport: stdio (default) and SSE/HTTP
 - Live bridge (port 10824) + headless CLI modes
 - FastMCP 3.2+ sampling, prompts, resources, skills, Prefab UI

@@ -5,8 +5,8 @@ but every step works on macOS/Linux with adjusted paths.
 
 ## What this is for
 
-gimp-mcp lets an AI agent edit images through GIMP 3: 18 portmanteau MCP
-tools plus a universal `gimp_pdb` proxy covering ~1000 GIMP procedures.
+gimp-mcp lets an AI agent edit images through GIMP 3: 29 MCP tools
+(17 portmanteau, 8 Agent Lab, 4 agentic), including a universal `gimp_pdb_tool` proxy covering ~1000 GIMP procedures.
 Two modes: **headless CLI** (always works) and **live bridge** (GIMP GUI
 open, real-time canvas snapshots for the vision loop).
 
@@ -38,5 +38,5 @@ just serve       # backend on :10773
 
 Then: `GET http://127.0.0.1:10773/api/health` → `{"status":"healthy"}`.
 Open `http://localhost:10772`, run `just bridge-status`, and resize one
-photo via `gimp_transform(operation="resize", ...)`. If the dashboard hero
+photo via `gimp_transform_tool(operation="resize", ...)`. If the dashboard hero
 dot is green, onboarding is done and the red cue above disappears.

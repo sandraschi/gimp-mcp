@@ -74,23 +74,23 @@ Instead of registering 50+ individual tools (one per GIMP PDB procedure), GIMP M
 
 | Tool | Ops | Category |
 |------|-----|----------|
-| `gimp_file` | 6 | load, save, convert, info, validate, list_formats |
-| `gimp_transform` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
-| `gimp_color` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, etc. |
-| `gimp_filter` | 8 | blur, sharpen, noise, edge, artistic, enhance, distort, light_shadow |
-| `gimp_layer` | 8 | create, duplicate, merge, flatten, opacity, blend, reorder, info |
-| `gimp_analysis` | 8 | quality, statistics, histogram, compare, detect, report, metadata |
-| `gimp_batch` | 6 | resize, convert, process, watermark, rename, optimize |
-| `gimp_system` | 8 | health, help, diagnostics, cache, config, performance, tools, version |
-| `gimp_pdb` | ∞ | *any GIMP PDB procedure by name* |
-| `gimp_workspace` | 10 | list_images, undo/redo, undo_groups, metadata, resolution |
-| `gimp_channel` | 8 | create, delete, list, set_color, set_opacity, duplicate |
-| `gimp_animation` | 5 | list_frames, set_delay, optimize_gif, export_gif |
-| `gimp_paths` | 8 | create, delete, stroke, import/export SVG, vector points |
-| `gimp_parasites` | 9 | list/attach/detach/get image + drawable parasites |
-| `gimp_gmic` | 4 | list_categories, list_filters, apply, apply_named |
-| `gimp_gegl` | 2 | list_ops, apply (GEGL non-destructive editing) |
-| `gimp_color_management` | 7 | profile_info, assign/convert profile, proofing |
+| `gimp_file_tool` | 6 | load, save, convert, info, validate, list_formats |
+| `gimp_transform_tool` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
+| `gimp_color_tool` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, etc. |
+| `gimp_filter_tool` | 8 | blur, sharpen, noise, edge, artistic, enhance, distort, light_shadow |
+| `gimp_layer_tool` | 8 | create, duplicate, merge, flatten, opacity, blend, reorder, info |
+| `gimp_analysis_tool` | 8 | quality, statistics, histogram, compare, detect, report, metadata |
+| `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
+| `gimp_system_tool` | 8 | health, help, diagnostics, cache, config, performance, tools, version |
+| `gimp_pdb_tool` | ∞ | *any GIMP PDB procedure by name* |
+| `gimp_workspace_tool` | 10 | list_images, undo/redo, undo_groups, metadata, resolution |
+| `gimp_channel_tool` | 8 | create, delete, list, set_color, set_opacity, duplicate |
+| `gimp_animation_tool` | 5 | list_frames, set_delay, optimize_gif, export_gif |
+| `gimp_paths_tool` | 8 | create, delete, stroke, import/export SVG, vector points |
+| `gimp_parasites_tool` | 9 | list/attach/detach/get image + drawable parasites |
+| `gimp_gmic_tool` | 4 | list_categories, list_filters, apply, apply_named |
+| `gimp_gegl_tool` | 2 | list_ops, apply (GEGL non-destructive editing) |
+| `gimp_color_management_tool` | 7 | profile_info, assign/convert profile, proofing |
 
 This reduces discovery surface for LLMs while preserving full GIMP capabilities.
 
