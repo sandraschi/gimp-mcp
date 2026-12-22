@@ -1,6 +1,6 @@
 # Tools — gimp-mcp
 
-29 MCP tools: 17 portmanteau, 8 Agent Lab, 4 agentic. Nearly all portmanteau and
+30 MCP tools: 17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card. Nearly all portmanteau and
 Agent Lab tools take an `operation` param and return
 `{success, message, data, operation}`. Full schemas: Tools Explorer page
 (`http://localhost:10772`) or `GET /api/tools`.
@@ -14,8 +14,8 @@ Agent Lab tools take an `operation` param and return
 | `gimp_layer_tool` | create, duplicate, merge, flatten, opacity, blend, reorder, info | MUTATING |
 | `gimp_analysis_tool` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
 | `gimp_batch_tool` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
-| `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | READ_ONLY |
-| `gimp_workspace_tool` | list_images, current_image, undo, redo, metadata, resolution | READ_ONLY |
+| `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | mixed |
+| `gimp_workspace_tool` | list_images, current_image, undo, redo, metadata, resolution | mixed |
 | `gimp_channel_tool` | create, delete, list, set_color, set_opacity, duplicate, info | MUTATING |
 | `gimp_animation_tool` | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count | MUTATING |
 | `gimp_paths_tool` | create, delete, list, stroke, import/export SVG, set_name, get_points | MUTATING |
@@ -54,10 +54,22 @@ and `conversational_gimp_assistant`.
 ## Two servers, two tool sets
 
 The names above are what the stdio server (`python -m gimp_mcp.main`) registers.
-The webapp backend (`gimp_mcp.http_app`) registers a different set: the Agent Lab
-tools plus older single-purpose tools such as `resize_image` and `load_image`.
-It does not register the portmanteau tools, so `/api/v1/tool` cannot call them.
-Prompts and resources are currently registered only by the webapp backend.
+The webapp backend (`gimp_mcp.http_app`) registers the portmanteau and Agent Lab
+tools too, plus older single-purpose tools such as `resize_image` and
+`load_image`, but not the four agentic tools. `/api/v1/tool` takes
+`{"tool": name, "params": {...}}`. Both servers register the prompts and resources.
+
+The file, transform, color and filter tools work on image files and refuse to
+replace an existing output file. Tools marked mixed read or write depending on
+the operation, so their MCP annotation is not read-only.
+
+## Demos
+
+`demos/` holds the pipelines behind the webapp Demos page. `art_pipeline`,
+`portrait_retouch` and `product_photo` run on a sample image without GIMP.
+`agentic_edit_demo` and `snapshot_zoom_demo` are command-line scripts.
+`meme_generator` and `iterative_bg_remove` are not implemented: gimp-mcp has no
+text drawing or select-by-color tool yet.
 
 ## REST (webapp-consumed)
 

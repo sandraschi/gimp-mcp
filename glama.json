@@ -3,11 +3,11 @@
   "maintainers": ["sandraschi"],
   "name": "gimp-mcp",
   "version": "4.6.0",
-  "description": "FastMCP 3.4 SOTA server for professional image editing using GIMP 3. 29 MCP tools (17 portmanteau including universal PDB proxy, 8 Agent Lab, 4 agentic) consolidating 100+ operations. GIMP Live Bridge, headless CLI batch, and React/Vite SOTA dashboard.",
+  "description": "FastMCP 3.4 SOTA server for professional image editing using GIMP 3. 30 MCP tools (17 portmanteau including universal PDB proxy, 8 Agent Lab, 4 agentic, 1 capabilities card) consolidating 100+ operations. GIMP Live Bridge, headless CLI batch, and React/Vite SOTA dashboard.",
   "type": "mcp_server",
   "status": "stable",
   "framework": "FastMCP 3.4+",
-  "tools": 29,
+  "tools": 30,
   "transport": ["stdio", "streamable-http", "sse"],
   "keywords": [
     "gimp",

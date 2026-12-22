@@ -5,8 +5,8 @@ but every step works on macOS/Linux with adjusted paths.
 
 ## What this is for
 
-gimp-mcp lets an AI agent edit images through GIMP 3: 29 MCP tools
-(17 portmanteau, 8 Agent Lab, 4 agentic), including a universal `gimp_pdb_tool` proxy covering ~1000 GIMP procedures.
+gimp-mcp lets an AI agent edit images through GIMP 3: 30 MCP tools
+(17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card), including a universal `gimp_pdb_tool` proxy covering ~1000 GIMP procedures.
 Two modes: **headless CLI** (always works) and **live bridge** (GIMP GUI
 open, real-time canvas snapshots for the vision loop).
 
