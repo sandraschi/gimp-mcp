@@ -52,7 +52,7 @@ export default function HelpPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Help & Documentation</h2>
-        <p className="text-muted-foreground mt-1">GIMP MCP Server v4.0.0 — FastMCP 3.2 SOTA</p>
+        <p className="text-muted-foreground mt-1">GIMP MCP Server v4.6.0 - FastMCP 3.2 SOTA</p>
       </div>
 
       <div className="flex gap-1 flex-wrap border-b border-border/50 pb-0">
@@ -211,30 +211,30 @@ function ArchitectureContent() {
 
       <SectionHeading>Portmanteau Design</SectionHeading>
       <p>
-        Instead of 50+ individual tools, GIMP MCP consolidates operations into 9 portmanteau tools. Each tool accepts an{" "}
-        <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">operation</code> parameter to select the
-        specific action. This reduces context overhead for LLMs while maintaining full GIMP capability.
+        Instead of 50+ individual tools, GIMP MCP consolidates operations into 17 portmanteau tools. Each tool accepts
+        an <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">operation</code> parameter to select
+        the specific action. This reduces context overhead for LLMs while maintaining full GIMP capability.
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
         {[
-          ["gimp_file", "6"],
-          ["gimp_transform", "7"],
-          ["gimp_color", "12"],
-          ["gimp_filter", "8"],
-          ["gimp_layer", "8"],
-          ["gimp_analysis", "8"],
-          ["gimp_batch", "6"],
-          ["gimp_system", "8"],
-          ["gimp_pdb", "∞"],
-          ["gimp_workspace", "10"],
-          ["gimp_channel", "8"],
-          ["gimp_animation", "5"],
-          ["gimp_paths", "8"],
-          ["gimp_parasites", "9"],
-          ["gimp_gmic", "4"],
-          ["gimp_gegl", "2"],
-          ["gimp_color_management", "7"],
+          ["gimp_file_tool", "6"],
+          ["gimp_transform_tool", "7"],
+          ["gimp_color_tool", "12"],
+          ["gimp_filter_tool", "8"],
+          ["gimp_layer_tool", "8"],
+          ["gimp_analysis_tool", "8"],
+          ["gimp_batch_tool", "6"],
+          ["gimp_system_tool", "8"],
+          ["gimp_pdb_tool", "∞"],
+          ["gimp_workspace_tool", "10"],
+          ["gimp_channel_tool", "8"],
+          ["gimp_animation_tool", "5"],
+          ["gimp_paths_tool", "8"],
+          ["gimp_parasites_tool", "9"],
+          ["gimp_gmic_tool", "4"],
+          ["gimp_gegl_tool", "2"],
+          ["gimp_color_management_tool", "7"],
         ].map(([name, ops]) => (
           <div key={name} className="bg-secondary/30 px-3 py-2 rounded-lg text-xs font-mono flex justify-between">
             <span className="text-foreground">{name}</span>
@@ -287,22 +287,22 @@ function GimpBridgeContent() {
 
       <SectionHeading>PDB Proxy Tool</SectionHeading>
       <p>
-        The <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">gimp_pdb</code> tool is a universal
-        escape hatch that can call any GIMP PDB procedure by name. This gives you access to GIMP's full ~1000-procedure
-        library:
+        The <code className="text-xs bg-secondary px-1.5 py-0.5 rounded font-mono">gimp_pdb_tool</code> tool is a
+        universal escape hatch that can call any GIMP PDB procedure by name. This gives you access to GIMP's full
+        ~1000-procedure library:
       </p>
       <CodeBlock
         code={`# Get GIMP version
-gimp_pdb("gimp-version", [])
+gimp_pdb_tool("gimp-version", [])
 
 # Feather a selection
-gimp_pdb("gimp-selection-feather", [image_id, 5.0])
+gimp_pdb_tool("gimp-selection-feather", [image_id, 5.0])
 
 # Apply Gaussian blur
-gimp_pdb("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])
+gimp_pdb_tool("plug-in-gauss", [image_id, layer_id, 5.0, 5.0, 0])
 
 # Set a text layer font
-gimp_pdb("gimp-text-layer-set-font", [layer_id, "Arial"])`}
+gimp_pdb_tool("gimp-text-layer-set-font", [layer_id, "Arial"])`}
       />
 
       <SectionHeading>Check Bridge Status</SectionHeading>

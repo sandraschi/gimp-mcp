@@ -1,1 +1,1 @@
-{"description": "GIMP 3 image editing via 18 portmanteau MCP tools plus universal PDB proxy.", "hooks": "hooks/hooks.json", "name": "gimp-mcp"}
+{"description": "GIMP 3 image editing via 29 MCP tools (17 portmanteau including the universal PDB proxy, 8 Agent Lab, 4 agentic).", "hooks": "hooks/hooks.json", "name": "gimp-mcp"}

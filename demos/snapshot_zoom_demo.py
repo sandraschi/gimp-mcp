@@ -14,7 +14,6 @@ Requires: GIMP running with MCP Bridge plugin (port 10824), image open.
 """
 
 import json
-import sys
 import urllib.request
 
 MCP_URL = "http://127.0.0.1:10773/api/v1/tool"
@@ -42,9 +41,9 @@ def main():
 
     regions = {
         "Full canvas": None,
-        "Top-left 200×200": {"x": 0, "y": 0, "width": 200, "height": 200},
-        "Center 300×300": {"x": 400, "y": 300, "width": 300, "height": 300},
-        "Bottom-right 100×100": {"x": 700, "y": 500, "width": 100, "height": 100},
+        "Top-left 200x200": {"x": 0, "y": 0, "width": 200, "height": 200},
+        "Center 300x300": {"x": 400, "y": 300, "width": 300, "height": 300},
+        "Bottom-right 100x100": {"x": 700, "y": 500, "width": 100, "height": 100},
     }
 
     for label, region in regions.items():

@@ -12,7 +12,6 @@ Requires: GIMP running with MCP Bridge plugin active (port 10824).
 
 import json
 import sys
-import time
 import urllib.request
 
 MCP_URL = "http://127.0.0.1:10773/api/v1/tool"
