@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import tempfile
@@ -17,7 +18,7 @@ from ..utils.telemetry import set_bridge_connected, set_execution_mode
 
 logger = logging.getLogger(__name__)
 
-BridgeOperation = Literal["status", "execution_mode", "ping", "list_open_images"]
+BridgeOperation = Literal["status", "install", "execution_mode", "ping", "list_open_images"]
 RenderOperation = Literal["bridge_status", "capture_active", "get_image_summary"]
 
 
@@ -38,11 +39,14 @@ async def gimp_bridge(
     """Live GIMP bridge portmanteau (TCP plugin on :10824).
 
     Operations:
-        status - bridge connectivity and mode
+        status - bridge connectivity and mode, and whether the plug-in is installed
+        install - copy the bridge plug-in into the GIMP profile; it starts with GIMP
         execution_mode - Hands-In vs Hands-Off guidance for agents
         ping - trivial live bridge round-trip
         list_open_images - summarize open documents (live or headless)
     """
+    from .. import bridge_install  # Not at the top: it also runs as `python -m gimp_mcp.bridge_install`
+
     cfg = config or (interaction_manager.config if interaction_manager else GimpConfig())
     bridge = get_bridge_wrapper(cfg)
 
@@ -53,8 +57,12 @@ async def gimp_bridge(
             set_execution_mode(result.get("mode") == "hands_in")
         return result
 
+    if operation == "install":
+        return await asyncio.to_thread(bridge_install.install)
+
     if operation == "status":
         alive = await bridge_available(bridge, cfg)
+        plugin = await asyncio.to_thread(bridge_install.state)
         mode = "hands_in" if alive else "hands_off"
         set_bridge_connected(alive)
         set_execution_mode(alive)
@@ -65,6 +73,8 @@ async def gimp_bridge(
             "bridge_port": cfg.bridge_port,
             "bridge_host": cfg.bridge_host,
             "bridge_plugin": "Filters > Development > MCP > Start MCP Bridge",
+            "plugin": plugin,
+            "next_step": bridge_install.next_step(plugin, alive),
             "message": f"GIMP bridge is {'connected' if alive else 'offline'} ({mode})",
         }
 
@@ -98,7 +108,7 @@ async def gimp_bridge(
     return {
         "success": False,
         "error": f"Unknown operation: {operation}",
-        "available_operations": ["status", "execution_mode", "ping", "list_open_images"],
+        "available_operations": ["status", "install", "execution_mode", "ping", "list_open_images"],
     }
 
 

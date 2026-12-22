@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-GIMP MCP Bridge Plugin (v3.2.0)
+GIMP MCP Bridge Plugin (v3.3.0)
 Lets gimp-mcp run Python code in the GIMP the user has open, over a local TCP port.
+Starts together with the GIMP window; set GIMP_MCP_BRIDGE_AUTOSTART=0 to start it from the menu instead.
 """
 
 import contextlib
@@ -25,6 +26,7 @@ logger = logging.getLogger("GimpMcpBridge")
 
 PORT = int(os.environ.get("GIMP_MCP_BRIDGE_PORT", "10824"))
 HOST = "127.0.0.1"
+AUTOSTART = os.environ.get("GIMP_MCP_BRIDGE_AUTOSTART", "1") != "0"
 
 
 def execute(code):
@@ -48,6 +50,8 @@ def read_request(conn):
         if not chunk:
             return json.loads(data) if data else None
         data += chunk
+        if not data.lstrip().startswith(b"{"):
+            raise ValueError("not a JSON object")  # A web browser, for example: do not wait for more
         try:
             return json.loads(data)
         except ValueError:
@@ -91,7 +95,7 @@ def serve(listener):
                 conn.settimeout(None)
                 response = execute(request["code"])
             except Exception as exc:
-                logger.error(f"Bad request: {exc}")
+                logger.warning(f"Refused a request: {exc}")
                 response = {"result": None, "stdout": "", "error": f"Bad request: {exc}"}
             try:
                 conn.sendall(json.dumps(response).encode("utf-8"))
@@ -104,12 +108,18 @@ class GimpMcpBridge(Gimp.PlugIn):
     GIMP 3.0 Plugin that provides an MCP bridge server.
     """
 
+    def do_set_i18n(self, name):
+        """No translations. Without this GIMP reports a missing locale folder at every start."""
+        return False
+
     def do_query_procedures(self):
-        """Register the bridge procedure."""
-        return ["gimp-mcp-bridge-start"]
+        """Register the bridge procedures."""
+        return ["gimp-mcp-bridge-start", "gimp-mcp-bridge-autostart"]
 
     def do_create_procedure(self, name):
-        """Create the bridge start procedure."""
+        """Create the menu entry, or the procedure that GIMP runs when it starts."""
+        if name == "gimp-mcp-bridge-autostart":
+            return Gimp.Procedure.new(self, name, Gimp.PDBProcType.PERSISTENT, self.autostart, None)
         procedure = Gimp.ImageProcedure.new(self, name, Gimp.PDBProcType.PLUGIN, self.run, None)
         procedure.set_image_types("*")
         procedure.set_sensitivity_mask(Gimp.ProcedureSensitivityMask.ALWAYS)
@@ -123,6 +133,20 @@ class GimpMcpBridge(Gimp.PlugIn):
         procedure.add_menu_path("<Image>/Filters/Development/MCP")
 
         return procedure
+
+    def autostart(self, procedure, config, data):
+        """Serve from the start of GIMP. Does nothing in a GIMP without a window, or next to another bridge."""
+        procedure.persistent_ready()  # GIMP waits for this before it goes on starting
+        # Only a GIMP with a window tells plug-ins its icon theme
+        if AUTOSTART and Gimp.icon_theme_dir():
+            try:
+                listener = open_listener(PORT)
+            except OSError as exc:
+                logger.warning(f"Port {PORT} is not available, the MCP Bridge was not started: {exc}")
+            else:
+                with listener:
+                    serve(listener)
+        return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
 
     def run(self, procedure, run_mode, image, drawables, config, data):
         """Start the bridge. GIMP ends a plug-in process when run() returns, so this keeps serving."""

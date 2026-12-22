@@ -123,6 +123,9 @@ docs = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+gimp_mcp = ["plugins/gimp_mcp_bridge/gimp_mcp_bridge.py"]
+
 [tool.black]
 line-length = 100
 target-version = ["py310"]

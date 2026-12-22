@@ -23,11 +23,11 @@ def register_agent_lab_tools(
 ) -> None:
     """Register Agent Lab tools on any FastMCP app (CLI + webapp http_app)."""
 
-    @app.tool(annotations={"readOnlyHint": True}, version="4.2.0")
+    @app.tool(annotations={"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}, version="4.6.0")
     async def gimp_bridge_tool(
         operation: Annotated[
             str,
-            Field(description="Operation: status, execution_mode, ping, list_open_images."),
+            Field(description="Operation: status, install (copy the bridge plug-in into GIMP), execution_mode, ping, list_open_images."),
         ],
     ) -> dict[str, Any]:
         """Live GIMP bridge portmanteau (TCP plugin on :10824)."""

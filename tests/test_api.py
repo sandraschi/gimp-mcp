@@ -12,11 +12,14 @@ def test_api_health_basic(api_client):
 
 
 def test_api_status_consistency(api_client):
-    """Verify that /api/status is an alias for /api/health."""
+    """Verify that /api/status is /api/health plus the state of GIMP and its bridge."""
     res1 = api_client.get("/api/health")
     res2 = api_client.get("/api/status")
     assert res1.status_code == res2.status_code
-    assert res1.json() == res2.json()
+    status = res2.json()
+    assert status.items() >= res1.json().items()
+    assert status["live_mode"]["mode"] == ("live" if status["bridge"]["connected"] else "headless")
+    assert status["bridge"]["connected"] or status["bridge"]["next_step"]
 
 
 @pytest.mark.skip(reason="live_mode health fields are served by GimpMCPServer, not http_app")

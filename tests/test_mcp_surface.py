@@ -16,7 +16,6 @@ READ_ONLY = {
     "agentic_gimp_workflow",
     "conversational_gimp_assistant",
     "gimp_analysis_tool",
-    "gimp_bridge_tool",
     "gimp_live_status",
     "gimp_snapshot_tool",
     "gimp_validation_tool",

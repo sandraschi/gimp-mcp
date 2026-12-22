@@ -541,3 +541,34 @@ def test_bridge_reports_errors_and_keeps_serving(bridge):
     assert "ZeroDivisionError" in broken["error"]
     big = asyncio.run(bridge.execute_live_python(f"print(len({'x' * 100000!r}) * 'y')"))
     assert big["stdout"].strip() == "y" * 100000
+
+
+def test_bridge_refuses_other_protocols_at_once(bridge):
+    """A web page that polls the port must not keep the bridge busy."""
+    start = time.time()
+    with socket.create_connection(("127.0.0.1", bridge.port), timeout=5) as client:
+        client.sendall(b"GET /api/health HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        assert b"not a JSON object" in client.recv(65536)
+    assert time.time() - start < 3
+    assert not asyncio.run(bridge.execute_live_python("print(1)"))["error"]
+
+
+@pytest.mark.parametrize("program", ["gimp-console-3.exe", "gimp-3.exe"])
+def test_bridge_does_not_start_in_a_gimp_without_a_window(program, tmp_path):
+    exe = Path(GIMP).parent / program
+    if not exe.is_file():
+        pytest.skip(f"{program} is not installed")
+    plugin = tmp_path / "plug-ins" / "gimp_mcp_bridge" / "gimp_mcp_bridge.py"
+    plugin.parent.mkdir(parents=True)
+    # The copy writes down that it ran and whether it opened the port
+    log = tmp_path / "log.txt"
+    code = BRIDGE.read_text(encoding="utf-8")
+    code = code.replace("procedure.persistent_ready()", f"procedure.persistent_ready(); open({str(log)!r}, 'a').write('ran ')")
+    code = code.replace("def serve(listener):\n", f"def serve(listener):\n    open({str(log)!r}, 'a').write('served ')\n    return\n\n\ndef unused(listener):\n")
+    plugin.write_text(code, encoding="utf-8")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env = {**os.environ, "GIMP3_DIRECTORY": str(tmp_path), "GIMP_MCP_BRIDGE_PORT": str(port)}
+    subprocess.run([exe, "-i", "-d", "-f", "-s", "--quit"], env=env, timeout=110, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    assert log.read_text() == "ran "

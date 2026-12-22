@@ -26,6 +26,7 @@ from . import __version__
 from .config import GimpConfig
 from .server import GimpMcpServer
 from .sota_registration import _fastmcp_version, get_sota_feature_manifest
+from .tools.bridge_tools import gimp_bridge
 from .utils.telemetry import (
     init_metrics,
     install_tool_call_wrapper,
@@ -100,23 +101,35 @@ if metrics_enabled():
 _SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
 
 
+def _health() -> dict[str, Any]:
+    return {
+        "status": "healthy",
+        "server_name": "gimp-mcp",
+        "version": __version__,
+        "fastmcp": _fastmcp_version(),
+        "sota": get_sota_feature_manifest(),
+        "stack": "GimpMcpServer (plugin tools); use `gimp-mcp` CLI for portmanteau + agentic",
+    }
+
+
 @_mcp.custom_route("/api/health", methods=["GET"])
 async def _api_health(_request: Request) -> Response:
-    return JSONResponse(
-        {
-            "status": "healthy",
-            "server_name": "gimp-mcp",
-            "version": __version__,
-            "fastmcp": _fastmcp_version(),
-            "sota": get_sota_feature_manifest(),
-            "stack": "GimpMcpServer (plugin tools); use `gimp-mcp` CLI for portmanteau + agentic",
-        }
-    )
+    return JSONResponse(_health())
 
 
 @_mcp.custom_route("/api/status", methods=["GET"])
-async def _api_status(request: Request) -> Response:
-    return await _api_health(request)
+async def _api_status(_request: Request) -> Response:
+    """Health plus the state of GIMP and its bridge, which takes longer to find out."""
+    bridge = await gimp_bridge("status", config=_config)
+    alive = bridge["status"] == "connected"
+    return JSONResponse(
+        {
+            **_health(),
+            "live_mode": {"mode": "live" if alive else "headless", "details": bridge["message"]},
+            "config": {"gimp_executable": bridge["plugin"]["gimp_executable"]},
+            "bridge": {"connected": alive, "next_step": bridge["next_step"], **bridge["plugin"]},
+        }
+    )
 
 
 @_mcp.custom_route("/api/sota", methods=["GET"])
