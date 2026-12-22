@@ -1,7 +1,6 @@
 """Call the tools the way clients do: through MCP and through the webapp API."""
 
 import asyncio
-from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -11,7 +10,6 @@ from gimp_mcp import http_app
 from gimp_mcp.main import GimpMCPServer
 from gimp_mcp.tools import PORTMANTEAU_TOOLS
 
-DEMOS = Path(__file__).resolve().parent.parent / "demos"
 READ_ONLY = {
     "agentic_gimp_workflow",
     "conversational_gimp_assistant",
@@ -67,6 +65,13 @@ def test_every_image_operation_writes_an_image(stdio, image, tmp_path, tool, op)
         img.load()
 
 
+def test_compare_answers_with_booleans(stdio, image, tmp_path):
+    other = tmp_path / "other.png"
+    Image.new("RGB", (80, 60), (0, 0, 0)).save(other)
+    result = call(stdio, "gimp_analysis_tool", operation="compare", input_path=str(image), compare_path=str(other))
+    assert (result["data"]["identical"], result["data"]["similar"]) == (False, False)
+
+
 def test_wrapper_parameters_reach_the_function(stdio, image, tmp_path):
     def run(tool, name, **params):
         out = tmp_path / name
@@ -116,15 +121,6 @@ def test_http_reports_tool_failure():
     reply = client.post("/api/v1/tool", json=body).json()
     assert reply["success"] is False
     assert reply["error"]
-
-
-@pytest.mark.parametrize("demo", sorted(p.stem for p in DEMOS.glob("*.py")))
-def test_demo_runs_or_says_it_cannot(demo, image):
-    reply = TestClient(http_app.app).post("/api/demos/run", json={"demo_id": demo, "input_path": str(image)})
-    if reply.status_code == 501:
-        assert reply.json()["error"].startswith("not_implemented")
-    else:
-        assert reply.json()["success"], reply.json()
 
 
 def test_color_balance_treats_the_axes_alike(stdio, tmp_path):

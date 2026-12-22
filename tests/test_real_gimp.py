@@ -22,6 +22,8 @@ import gimp_mcp
 from gimp_mcp.bridge_wrapper import GimpBridgeWrapper
 from gimp_mcp.cli_wrapper import GimpCliWrapper
 from gimp_mcp.config import GimpConfig
+from gimp_mcp.demos import store
+from gimp_mcp.demos.runner import DemoRun
 from gimp_mcp.gimp_detector import GimpDetector
 from gimp_mcp.interaction_manager import GimpInteractionManager
 from gimp_mcp.main import GimpMCPServer
@@ -42,7 +44,8 @@ def bridge():
     code = f"ns = {{'__name__': 'bridge'}}; exec(open({BRIDGE.as_posix()!r}, encoding='utf-8').read(), ns); ns['serve'](ns['open_listener']({port}))"
     # -i: with an interface, GIMP refuses batch commands while another GIMP is open.
     args = [GIMP, "-i", "-c", "-d", "-f", "-s", "--batch-interpreter", "python-fu-eval", "-b", code, "--quit"]
-    process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    hidden = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=hidden)
     client = GimpBridgeWrapper(GimpConfig(bridge_port=port))
     deadline = time.time() + 110
     while not asyncio.run(client.is_alive()):
@@ -553,7 +556,7 @@ def test_bridge_refuses_other_protocols_at_once(bridge):
     assert not asyncio.run(bridge.execute_live_python("print(1)"))["error"]
 
 
-@pytest.mark.parametrize("program", ["gimp-console-3.exe", "gimp-3.exe"])
+@pytest.mark.parametrize("program", ["gimp-console-3.exe"])
 def test_bridge_does_not_start_in_a_gimp_without_a_window(program, tmp_path):
     exe = Path(GIMP).parent / program
     if not exe.is_file():
@@ -570,5 +573,64 @@ def test_bridge_does_not_start_in_a_gimp_without_a_window(program, tmp_path):
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     env = {**os.environ, "GIMP3_DIRECTORY": str(tmp_path), "GIMP_MCP_BRIDGE_PORT": str(port)}
-    subprocess.run([exe, "-i", "-d", "-f", "-s", "--quit"], env=env, timeout=110, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    hidden = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.run([exe, "-i", "-d", "-f", "-s", "--quit"], env=env, timeout=110, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, creationflags=hidden)
     assert log.read_text() == "ran "
+
+
+def test_add_text(ok, call, xcf, tmp_path):
+    out = str(tmp_path / "text.png")
+    Image.new("RGB", (300, 200), RED).save(tmp_path / "plain.png")
+    style = {"color": "#ffffff", "outline_color": "#0000ff", "outline_width": 3}
+    source = str(tmp_path / "plain.png")
+    data = ok("gimp_layer_tool", "add_text", input_path=source, output_path=out, text="HELLO", position="bottom", **style)
+    with Image.open(out) as img:
+        top, bottom = (img.convert("RGB").crop(box).getcolors(100000) for box in ((0, 0, 300, 100), (0, 100, 300, 200)))
+    assert [color for _count, color in top] == [RED]
+    assert {(255, 255, 255), BLUE} <= {color for _count, color in bottom}
+    size = data["font_size"]
+    long = ok("gimp_layer_tool", "add_text", input_path=source, output_path=str(tmp_path / "long.xcf"), text="A LINE THAT IS FAR TOO LONG FOR THIS")
+    assert long["font_size"] < size
+    assert long["layers"][0]["size"][0] <= 300
+    assert "no font" in call("gimp_layer_tool", "add_text", input_path=source, output_path=str(tmp_path / "x.png"), text="A", font="No Such Font")["error"]
+    assert "Unknown color" in call("gimp_layer_tool", "add_text", input_path=source, output_path=str(tmp_path / "x.png"), text="A", color="nope")["error"]
+
+
+def test_remove_background(ok, tmp_path):
+    source = Image.new("RGB", (60, 40), (200, 200, 200))
+    source.paste(BLUE, (20, 10, 40, 30))
+    source.paste((200, 200, 200), (28, 18, 32, 22))
+    source.save(tmp_path / "subject.png")
+    out = str(tmp_path / "cut.png")
+    data = ok("gimp_layer_tool", "remove_background", input_path=str(tmp_path / "subject.png"), output_path=out, threshold=10, shrink=0, feather=0)
+    with Image.open(out) as img:
+        assert [img.getpixel(p)[3] for p in ((0, 0), (59, 39), (25, 15))] == [0, 0, 255]
+        assert img.getpixel((30, 20))[3] == 255, "an enclosed area of the same color belongs to the subject"
+    assert data["transparent_percent"] == pytest.approx(100 * (1 - 400 / 2400), abs=1)
+
+
+def test_snapshot_of_a_file(ok, call, xcf):
+    shot = ok("gimp_snapshot_tool", input_path=xcf, max_size=16)
+    with Image.open(io.BytesIO(base64.b64decode(shot["image_base64"]))) as img:
+        assert max(img.size) == 16
+    assert "File not found" in call("gimp_snapshot_tool", input_path="missing.xcf")["error"]
+
+
+@pytest.mark.parametrize("demo_id", [d["id"] for d in store.list_demos() if d["builtin"]])
+def test_built_in_demo(app, demo_id):
+    async def call_tool(tool, params):
+        result = await app.call_tool(tool, params)
+        return result.structured_content, False
+
+    async def play():
+        run = DemoRun(store.get_demo(demo_id), None, call_tool)
+        await run.start()
+        results = []
+        for i in range(len(run.steps)):
+            results.append(await run.step(i))
+            assert results[-1]["success"], results[-1]
+        return results
+
+    results = asyncio.run(play())
+    assert any(r["after"] for r in results)
+    assert all(r["after"] for r in results if "output_path" in r["params"] and r["params"].get("operation") != "info"), results

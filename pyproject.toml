@@ -124,7 +124,7 @@ docs = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-gimp_mcp = ["plugins/gimp_mcp_bridge/gimp_mcp_bridge.py"]
+gimp_mcp = ["plugins/gimp_mcp_bridge/gimp_mcp_bridge.py", "demos/*.json", "demos/samples/*"]
 
 [tool.black]
 line-length = 100

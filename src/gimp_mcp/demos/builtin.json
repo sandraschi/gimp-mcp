@@ -1,0 +1,101 @@
+[
+  {
+    "id": "cinematic_dusk",
+    "name": "Cinematic dusk",
+    "description": "Turns a plain launch pad photo into a film still: open shadows, cold sky, glowing lamps and a dark frame.",
+    "sample": "rocket.jpg",
+    "steps": [
+      {"label": "Open the shadows", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "shadows-highlights", "config_string": "{\"shadows\": 45, \"highlights\": -20}", "input_path": "{input}", "output_path": "{out}/1_shadows.png"}},
+      {"label": "Push the sky towards violet", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "hue-chroma", "config_string": "{\"hue\": 5, \"chroma\": 10}", "input_path": "{previous}", "output_path": "{out}/2_color.png"}},
+      {"label": "Let the lamps glow", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "bloom", "config_string": "{\"threshold\": 55, \"softness\": 25, \"radius\": 14, \"strength\": 60}", "input_path": "{previous}", "output_path": "{out}/3_bloom.png"}},
+      {"label": "Darken the frame", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"radius\": 1.9, \"softness\": 1.0}", "input_path": "{previous}", "output_path": "{out}/cinematic_dusk.png"}}
+    ]
+  },
+  {
+    "id": "meme_generator",
+    "name": "Meme generator",
+    "description": "Two lines of outlined text on a judgmental cat. The text stays editable until the last step flattens it.",
+    "sample": "cat.jpg",
+    "steps": [
+      {"label": "Add the top line", "tool": "gimp_layer_tool", "params": {"operation": "add_text", "text": "YOU SAID ONE MORE COMMIT", "font": "Impact", "position": "top", "outline_width": 3, "input_path": "{input}", "output_path": "{out}/1_top.xcf"}},
+      {"label": "Add the bottom line", "tool": "gimp_layer_tool", "params": {"operation": "add_text", "text": "THAT WAS THREE HOURS AGO", "font": "Impact", "position": "bottom", "outline_width": 3, "input_path": "{previous}", "output_path": "{out}/2_bottom.xcf"}},
+      {"label": "Look at the layers", "tool": "gimp_layer_tool", "params": {"operation": "info", "input_path": "{previous}", "output_path": "{previous}"}},
+      {"label": "Flatten to a PNG", "tool": "gimp_layer_tool", "params": {"operation": "flatten", "input_path": "{previous}", "output_path": "{out}/meme.png"}}
+    ]
+  },
+  {
+    "id": "product_photo",
+    "name": "Product photo",
+    "description": "Cuts a vase out of its grey studio shot and sets it on a new colored backdrop with a soft shadow.",
+    "sample": "vase.jpg",
+    "steps": [
+      {"label": "Cut out the vase", "tool": "gimp_layer_tool", "params": {"operation": "remove_background", "threshold": 19, "input_path": "{input}", "output_path": "{out}/1_cutout.xcf"}},
+      {"label": "Add a soft shadow", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "dropshadow", "config_string": "{\"x\": 14, \"y\": 18, \"radius\": 22, \"opacity\": 0.55}", "layer_index": 0, "input_path": "{previous}", "output_path": "{out}/2_shadow.xcf"}},
+      {"label": "Put a new layer behind it", "tool": "gimp_layer_tool", "params": {"operation": "create", "layer_name": "Backdrop", "layer_index": 1, "fill_color": "white", "input_path": "{previous}", "output_path": "{out}/3_backdrop.xcf"}},
+      {"label": "Color the backdrop", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "color-overlay", "config_string": "{\"value\": \"#f2b880\"}", "layer_index": 1, "input_path": "{previous}", "output_path": "{out}/4_color.xcf"}},
+      {"label": "Shade its edges and export", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"color\": \"#8a3b1e\", \"radius\": 1.5, \"softness\": 1.0}", "layer_index": 1, "input_path": "{previous}", "output_path": "{out}/product.png"}}
+    ]
+  },
+  {
+    "id": "iterative_bg_remove",
+    "name": "Background removal, checked",
+    "description": "Raises the color tolerance until the background is gone. Each result reports how much of the picture is transparent, then a close-up checks the edge.",
+    "sample": "vase.jpg",
+    "steps": [
+      {"label": "First try, tolerance 3", "tool": "gimp_layer_tool", "params": {"operation": "remove_background", "threshold": 3, "input_path": "{input}", "output_path": "{out}/try_1.png"}},
+      {"label": "A halo is left: tolerance 6", "tool": "gimp_layer_tool", "params": {"operation": "remove_background", "threshold": 6, "input_path": "{input}", "output_path": "{out}/try_2.png"}},
+      {"label": "Still not enough: tolerance 19", "tool": "gimp_layer_tool", "params": {"operation": "remove_background", "threshold": 19, "input_path": "{input}", "output_path": "{out}/cutout.png"}},
+      {"label": "Zoom in on the foot", "tool": "gimp_snapshot_tool", "params": {"input_path": "{previous}", "region": {"x": 440, "y": 600, "width": 320, "height": 240}, "max_size": 640}}
+    ]
+  },
+  {
+    "id": "art_pipeline",
+    "name": "Oil painting",
+    "description": "Paints an espresso: brush strokes, richer color, canvas grain and a dark edge.",
+    "sample": "espresso.jpg",
+    "steps": [
+      {"label": "Paint with brush strokes", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "oilify", "config_string": "{\"mask-radius\": 12, \"exponent\": 4, \"intensities\": 24}", "input_path": "{input}", "output_path": "{out}/1_oil.png"}},
+      {"label": "Make the colors richer", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "saturation", "config_string": "{\"scale\": 1.15}", "input_path": "{previous}", "output_path": "{out}/2_color.png"}},
+      {"label": "Print it on canvas", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "texturize-canvas", "config_string": "{\"depth\": 2}", "input_path": "{previous}", "output_path": "{out}/3_canvas.png"}},
+      {"label": "Darken the edge", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vignette", "config_string": "{\"radius\": 1.9, \"softness\": 1.0}", "input_path": "{previous}", "output_path": "{out}/oil_painting.png"}}
+    ]
+  },
+  {
+    "id": "portrait_retouch",
+    "name": "Pet portrait",
+    "description": "A gentle retouch for a model that will not sit still: less noise, brighter shadows, crisp eyes. Works on the whole picture, without face detection.",
+    "sample": "cat.jpg",
+    "steps": [
+      {"label": "Reduce the noise", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "noise-reduction", "config_string": "{\"iterations\": 2}", "input_path": "{input}", "output_path": "{out}/1_clean.png"}},
+      {"label": "Brighten the shadows", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "shadows-highlights", "config_string": "{\"shadows\": 35, \"whitepoint\": 2}", "input_path": "{previous}", "output_path": "{out}/2_light.png"}},
+      {"label": "Bring out the green eyes", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "vibrance", "config_string": "{\"vibrance\": 9}", "input_path": "{previous}", "output_path": "{out}/3_color.png"}},
+      {"label": "Sharpen the details", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "unsharp-mask", "config_string": "{\"std-dev\": 1.6, \"scale\": 0.9}", "input_path": "{previous}", "output_path": "{out}/portrait.png"}}
+    ]
+  },
+  {
+    "id": "agentic_edit",
+    "name": "Edit and measure",
+    "description": "How an agent checks its own work: measure, edit, compare with the original, and only then export.",
+    "sample": "espresso.jpg",
+    "steps": [
+      {"label": "Measure the original", "tool": "gimp_analysis_tool", "params": {"operation": "quality", "input_path": "{input}"}},
+      {"label": "Brighten it", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "exposure", "config_string": "{\"exposure\": 0.4}", "input_path": "{input}", "output_path": "{out}/1_bright.png"}},
+      {"label": "Reduce the noise a little", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "noise-reduction", "config_string": "{\"iterations\": 1}", "input_path": "{previous}", "output_path": "{out}/2_clean.png"}},
+      {"label": "Measure again", "tool": "gimp_analysis_tool", "params": {"operation": "quality", "input_path": "{previous}"}},
+      {"label": "Compare with the original", "tool": "gimp_analysis_tool", "params": {"operation": "compare", "input_path": "{input}", "compare_path": "{previous}"}},
+      {"label": "Export a JPEG", "tool": "gimp_file_tool", "params": {"operation": "convert", "input_path": "{previous}", "output_path": "{out}/edited.jpg", "format": "jpg", "quality": 92}}
+    ]
+  },
+  {
+    "id": "snapshot_zoom",
+    "name": "Look closer",
+    "description": "Lets an agent see: the whole picture first, then one region in detail, before and after sharpening.",
+    "sample": "cat.jpg",
+    "steps": [
+      {"label": "Look at the whole picture", "tool": "gimp_snapshot_tool", "params": {"input_path": "{input}", "max_size": 800}},
+      {"label": "Zoom in on the eye", "tool": "gimp_snapshot_tool", "params": {"input_path": "{input}", "region": {"x": 115, "y": 70, "width": 120, "height": 90}}},
+      {"label": "Sharpen the picture", "tool": "gimp_gegl_tool", "params": {"operation": "apply", "operation_name": "unsharp-mask", "config_string": "{\"std-dev\": 2, \"scale\": 2}", "input_path": "{input}", "output_path": "{out}/sharp.png"}},
+      {"label": "Check the eye again", "tool": "gimp_snapshot_tool", "params": {"input_path": "{previous}", "region": {"x": 115, "y": 70, "width": 120, "height": 90}}}
+    ]
+  }
+]
