@@ -37,13 +37,15 @@
 - The webapp backend finds the installed GIMP, so tools that run inside GIMP work without an open GIMP window
 - Headless GIMP runs without opening a console window on Windows
 - `start.ps1` and the `justfile` opened the dashboard to every device on the network, without a login. It now listens on `127.0.0.1` only
+- `gimp_layer_tool` `create` failed with `fill_color="black"`. It now takes any CSS color name or `#rrggbb`
+- `gimp_gegl_tool` `color-to-alpha` had no effect on an image without transparency
 - `gimp_analysis_tool` `compare` returns `identical` and `similar` as booleans; they were the text "True" or "False", and the structured answer was missing
 - Ruff and Biome errors; bare `pytest` now collects only `tests/`
 
 ### Added
 - Demo Studio plays demos one step at a time (next, run all, restart, retry). Each step shows its tool call, its answer and a before and after picture; a failed step is shown as failed
 - Saved demos: create, edit, duplicate and delete your own on the Demo Studio page. They are stored in `~/.gimp-mcp/demos`. "Send to depot" uploads a result to depot-mcp
-- Eight built-in demos that run in GIMP, on three CC0 or public domain photos and a rendered vase
+- Nine built-in demos that run in GIMP, on three CC0 or public domain photos and a rendered vase
 - `gimp_layer_tool`: `add_text` (font, color, outline, position) and `remove_background` (plain backgrounds, reports how much became transparent)
 - `gimp_snapshot_tool`: `input_path` looks at a file, also XCF, without the live bridge
 - The bridge starts together with the GIMP window. `GIMP_MCP_BRIDGE_AUTOSTART=0` in the environment of GIMP turns this off

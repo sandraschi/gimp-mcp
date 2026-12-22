@@ -596,6 +596,26 @@ def test_add_text(ok, call, xcf, tmp_path):
     assert "Unknown color" in call("gimp_layer_tool", "add_text", input_path=source, output_path=str(tmp_path / "x.png"), text="A", color="nope")["error"]
 
 
+@pytest.mark.parametrize(("color", "expected"), [("black", (0, 0, 0)), ("white", (255, 255, 255)), ("#ffa040", (255, 160, 64))])
+def test_create_layer_with_a_color(ok, png, tmp_path, color, expected):
+    out = str(tmp_path / "filled.png")
+    ok("gimp_layer_tool", "create", input_path=png, output_path=out, layer_name="Sheet", fill_color=color)
+    with Image.open(out) as img:
+        assert img.convert("RGB").getpixel((1, 1)) == pytest.approx(expected, abs=1)
+
+
+def test_create_layer_refuses_an_unknown_color(call, png, tmp_path):
+    assert "Unknown color" in call("gimp_layer_tool", "create", input_path=png, output_path=str(tmp_path / "x.png"), layer_name="Sheet", fill_color="nope")["error"]
+
+
+def test_color_to_alpha_on_a_photo_without_alpha(ok, tmp_path):
+    source, out = tmp_path / "photo.png", str(tmp_path / "cut.png")
+    Image.new("RGB", (8, 8), BLUE).save(source)
+    ok("gimp_gegl_tool", "apply", operation_name="color-to-alpha", config_string='{"color": "#0000ff"}', input_path=str(source), output_path=out)
+    with Image.open(out) as img:
+        assert img.convert("RGBA").getpixel((4, 4))[3] == 0
+
+
 def test_remove_background(ok, tmp_path):
     source = Image.new("RGB", (60, 40), (200, 200, 200))
     source.paste(BLUE, (20, 10, 40, 30))

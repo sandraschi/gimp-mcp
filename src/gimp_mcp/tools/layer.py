@@ -144,7 +144,7 @@ async def gimp_layer(
 
         height: Layer height. Used by: create. Default: image height
 
-        fill_color: Fill for new layer. Used by: create.
+        fill_color: Fill for new layer: transparent, foreground, background, a color name or #rrggbb. Used by: create.
             Valid: "transparent", "white", "black", "foreground", "background"
 
         opacity: Layer opacity (0-100). Used by: create, properties.
@@ -370,8 +370,6 @@ def _layer_op(operation: str, settings: dict[str, Any]) -> tuple[str, dict[str, 
             return "layer_mask", settings
         if settings["layer_type"] != "normal":
             raise ValueError(not_implemented(f"layers of type {settings['layer_type']!r} cannot be created"))
-        if settings["fill_color"] not in ("transparent", "white", "black", "foreground", "background"):
-            raise ValueError(f"Unknown fill_color: {settings['fill_color']}")
         defaults = {"opacity": 100.0 if settings["opacity"] is None else settings["opacity"], "blend_mode": settings["blend_mode"] or "normal"}
         return "layer_create", settings | defaults
     if operation == "merge":

@@ -274,6 +274,8 @@ def gegl_apply(image, p):
         close = difflib.get_close_matches(name, available, 5)
         raise OpError(f"{name} is not available as a layer filter. Similar names: {', '.join(close) or 'none'}")
     layer = pick_layer(image, p)
+    if name == "gegl:color-to-alpha" and not layer.has_alpha():
+        check(layer.add_alpha(), "Adding an alpha channel")
     effect = Gimp.DrawableFilter.new(layer, name, name)
     config = effect.get_config()
     specs = {s.name: s for s in config.list_properties()}
@@ -554,7 +556,16 @@ def layer_create(image, p):
     kind = {Gimp.ImageBaseType.RGB: "RGBA_IMAGE", Gimp.ImageBaseType.GRAY: "GRAYA_IMAGE"}.get(image.get_base_type(), "INDEXEDA_IMAGE")
     size = (p["width"] or image.get_width(), p["height"] or image.get_height())
     layer = Gimp.Layer.new(image, p["layer_name"] or "New Layer", *size, getattr(Gimp.ImageType, kind), p["opacity"], layer_mode(p["blend_mode"]))
-    layer.fill(getattr(Gimp.FillType, p["fill_color"].upper()))
+    if p["fill_color"] in ("transparent", "foreground", "background"):
+        layer.fill(getattr(Gimp.FillType, p["fill_color"].upper()))
+    else:
+        color = parse_color(p["fill_color"])
+        Gimp.context_push()
+        try:
+            Gimp.context_set_foreground(color)
+            layer.fill(Gimp.FillType.FOREGROUND)
+        finally:
+            Gimp.context_pop()
     check(image.insert_layer(layer, None, p["layer_index"]), "Inserting the layer")
     return layers_json(image)
 

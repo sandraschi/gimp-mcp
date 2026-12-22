@@ -263,7 +263,7 @@ def register_portmanteau_tools(app: FastMCP, interaction_manager: Any, cli_wrapp
         merge_down: Annotated[bool, Field(description="merge: merge the layer with the one below it.")] = False,
         merge_visible: Annotated[bool, Field(description="merge: merge all visible layers.")] = False,
         layer_type: Annotated[str, Field(description="create: normal, or mask to add a white mask to layer_index.")] = "normal",
-        fill_color: Annotated[str, Field(description="create: transparent, white, black, foreground, background.")] = "transparent",
+        fill_color: Annotated[str, Field(description="create: transparent, foreground, background, a CSS color name or #rrggbb.")] = "transparent",
         width: Annotated[int | None, Field(description="create: layer width in pixels. Default: image width.")] = None,
         height: Annotated[int | None, Field(description="create: layer height in pixels. Default: image height.")] = None,
         text: Annotated[str | None, Field(description="add_text: the text of the new layer.")] = None,
