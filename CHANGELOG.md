@@ -36,6 +36,7 @@
 - `gimp_system_tool` `operation=tools` lists all 17 portmanteau tools (was 8)
 - The webapp backend finds the installed GIMP, so tools that run inside GIMP work without an open GIMP window
 - Headless GIMP runs without opening a console window on Windows
+- `start.ps1` and the `justfile` opened the dashboard to every device on the network, without a login. It now listens on `127.0.0.1` only
 - `gimp_analysis_tool` `compare` returns `identical` and `similar` as booleans; they were the text "True" or "False", and the structured answer was missing
 - Ruff and Biome errors; bare `pytest` now collects only `tests/`
 

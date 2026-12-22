@@ -204,7 +204,7 @@ if (-not (Test-Path "node_modules")) { npm install }
 # "%1 is not a valid Win32 application" and the frontend never listens).
 $viteBin = Join-Path $frontendDir "node_modules\vite\bin\vite.js"
 $frontendLog = Join-Path ([IO.Path]::GetTempPath()) "gimp-mcp-frontend.log"
-$frontendProc = Start-Process node -ArgumentList "`"$viteBin`"", "--port", "$WebPort", "--host" `
+$frontendProc = Start-Process node -ArgumentList "`"$viteBin`"", "--port", "$WebPort", "--host", "127.0.0.1" `
     -WorkingDirectory $frontendDir -RedirectStandardOutput $frontendLog -RedirectStandardError "$frontendLog.err" `
     -NoNewWindow -PassThru
 Start-Sleep -Seconds 3

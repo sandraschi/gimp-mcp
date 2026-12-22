@@ -30,7 +30,7 @@ serve:
 
 # Start webapp frontend only (Vite dev)
 webapp:
-    Set-Location '{{justfile_directory()}}\webapp\frontend'; npm run dev -- --port 10772 --host
+    Set-Location '{{justfile_directory()}}\webapp\frontend'; npm run dev -- --port 10772 --host 127.0.0.1
 
 # Build frontend for production
 build:
