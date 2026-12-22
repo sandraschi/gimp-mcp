@@ -3,13 +3,26 @@
 
 ### Fixed
 - Tool names in docs, prompts, help output and metadata now match the registered `*_tool` names (`gimp_file` -> `gimp_file_tool`); agentic tool is `agentic_gimp_workflow`
-- Tool counts: 29 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic)
+- Tool counts: 30 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card)
+- `gimp_file_tool` (save, convert), `gimp_transform_tool`, `gimp_color_tool` and `gimp_filter_tool` failed on every call because the wrappers passed parameters the functions do not have
+- `gimp_color_tool` reaches curves, color balance, colorize and levels settings; `gimp_transform_tool` gains `scale_factor` and `corners`; color balance no longer applies the cyan-red shift twice
+- Tools that write files or change the open image are no longer annotated `readOnlyHint: true`
+- `gimp_workspace_tool` and `gimp_channel_tool` list operations failed on their own results
+- Webapp demos and `/api/v1/tool`: a tool-level failure is reported as a failure
+- `/api/tools` and `/api/v1/diagnostics` returned an empty tool list, which left the Tools page blank
+- `gimp_file_tool` `operation=info` reported itself as `load`
+- Default `process_timeout` raised from 30 to 120 seconds: a first headless GIMP start scans all plug-ins, about 40 seconds, and was killed before it could save the result
 - `gimp_system_tool` version output and both health endpoints report the real package and FastMCP versions
 - `gimp_system_tool` `operation=tools` lists all 17 portmanteau tools (was 8)
 - Ruff and Biome errors; bare `pytest` now collects only `tests/`
 
 ### Added
 - `tests/test_surface_consistency.py`: fails when docs or metadata name unregistered tools
+- `tests/test_mcp_surface.py`: calls the image tools through MCP and runs every demo
+- The webapp backend registers the portmanteau tools; the stdio server registers the prompts, resources and capabilities card
+
+### Changed
+- Demos rewritten to use existing operations on image files; `gmic_art_pipeline` is now `art_pipeline`; `meme_generator` and `iterative_bg_remove` report `not_implemented`
 
 ### Removed
 - Four dead scripts in `webapp/backend/tests` (`test_fastmcp.py`, `test_tools.py`, `test_tool_decorator.py`, `test_new_tools.py`) that import removed modules or contain no tests

@@ -1,7 +1,7 @@
 # GIMP MCP Server (v4.6.0)
 
 Professional image editing through GIMP 3 — controlled by AI agents via the Model Context Protocol.
-29 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic) consolidating ~1000 GIMP PDB procedures.
+30 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card) consolidating ~1000 GIMP PDB procedures.
 
 ## Tools
 | Tool | Ops | Description |

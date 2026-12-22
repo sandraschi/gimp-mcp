@@ -8,7 +8,7 @@
   <a href="https://github.com/PrefectHQ/fastmcp"><img src="https://img.shields.io/badge/FastMCP-3.4.4%2B-7c5cfc?style=flat-square" alt="FastMCP"></a>
 </p>
 
-**Professional image editing through GIMP 3 - controlled by AI agents via the Model Context Protocol.** 29 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic) consolidate GIMP's ~1000 PDB procedures into clean, discoverable operations.
+**Professional image editing through GIMP 3 - controlled by AI agents via the Model Context Protocol.** 30 MCP tools (17 portmanteau, 8 Agent Lab, 4 agentic, 1 capabilities card) consolidate GIMP's ~1000 PDB procedures into clean, discoverable operations.
 
 ## Quick Start
 

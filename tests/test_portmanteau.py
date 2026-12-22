@@ -1,13 +1,15 @@
 """
 Tests for GIMP MCP Portmanteau Tools.
 
-FastMCP 2.13+ portmanteau architecture tests.
+Direct calls of the tool functions; test_mcp_surface.py calls them through MCP.
 """
 
 import pytest
 
+from gimp_mcp import __version__
+
 # Import portmanteau tools
-from src.gimp_mcp.tools import (
+from gimp_mcp.tools import (
     PORTMANTEAU_TOOLS,
     gimp_analysis,
     gimp_batch,
@@ -21,25 +23,6 @@ from src.gimp_mcp.tools import (
 
 class TestPortmanteauImports:
     """Test that all portmanteau tools can be imported."""
-
-    def test_all_tools_imported(self):
-        """Verify all 8 portmanteau tools are available."""
-        assert len(PORTMANTEAU_TOOLS) == 8
-
-    def test_tool_names(self):
-        """Verify tool names are correct."""
-        tool_names = [t["name"] for t in PORTMANTEAU_TOOLS]
-        expected = [
-            "gimp_file",
-            "gimp_transform",
-            "gimp_color",
-            "gimp_filter",
-            "gimp_layer",
-            "gimp_analysis",
-            "gimp_batch",
-            "gimp_system",
-        ]
-        assert tool_names == expected
 
     def test_all_tools_have_operations(self):
         """Verify all tools have at least one operation."""
@@ -111,9 +94,7 @@ class TestGimpTransformOperations:
     async def test_resize(self, temp_image, tmp_path):
         """Test resizing an image."""
         output_path = tmp_path / "resized.png"
-        result = await gimp_transform(
-            operation="resize", input_path=str(temp_image), output_path=str(output_path), width=100, height=50
-        )
+        result = await gimp_transform(operation="resize", input_path=str(temp_image), output_path=str(output_path), width=100, height=50)
         assert result["success"] is True
         assert output_path.exists()
 
@@ -121,18 +102,14 @@ class TestGimpTransformOperations:
     async def test_rotate(self, temp_image, tmp_path):
         """Test rotating an image."""
         output_path = tmp_path / "rotated.png"
-        result = await gimp_transform(
-            operation="rotate", input_path=str(temp_image), output_path=str(output_path), degrees=90
-        )
+        result = await gimp_transform(operation="rotate", input_path=str(temp_image), output_path=str(output_path), angle=90)
         assert result["success"] is True
 
     @pytest.mark.asyncio
     async def test_flip(self, temp_image, tmp_path):
         """Test flipping an image."""
         output_path = tmp_path / "flipped.png"
-        result = await gimp_transform(
-            operation="flip", input_path=str(temp_image), output_path=str(output_path), direction="horizontal"
-        )
+        result = await gimp_transform(operation="flip", input_path=str(temp_image), output_path=str(output_path), direction="horizontal")
         assert result["success"] is True
 
 
@@ -187,7 +164,7 @@ class TestGimpFilterOperations:
     async def test_blur(self, temp_image, tmp_path):
         """Test blur filter."""
         output_path = tmp_path / "blurred.png"
-        result = await gimp_filter(operation="blur", input_path=str(temp_image), output_path=str(output_path), radius=5)
+        result = await gimp_filter(operation="blur", input_path=str(temp_image), output_path=str(output_path), blur_radius=5)
         assert result["success"] is True
 
     @pytest.mark.asyncio
@@ -287,14 +264,14 @@ class TestGimpSystemOperations:
         """Test tools listing."""
         result = await gimp_system(operation="tools")
         assert result["success"] is True
-        assert result["data"]["total_tools"] == 8
+        assert result["data"]["total_tools"] == len(PORTMANTEAU_TOOLS)
 
     @pytest.mark.asyncio
     async def test_version(self):
         """Test version info."""
         result = await gimp_system(operation="version")
         assert result["success"] is True
-        assert "3.0.0" in result["data"]["server_version"]
+        assert result["data"]["server_version"] == __version__
 
 
 if __name__ == "__main__":

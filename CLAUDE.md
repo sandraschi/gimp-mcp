@@ -22,13 +22,13 @@ just lint                                # Ruff + Biome
 | `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties, info | MUTATING |
 | `gimp_analysis_tool` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
 | `gimp_batch_tool` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
-| `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | READ_ONLY |
-| `gimp_workspace_tool` | list_images, current_image, undo/redo, metadata, resolution | READ_ONLY |
+| `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | mixed |
+| `gimp_workspace_tool` | list_images, current_image, undo/redo, metadata, resolution | mixed |
 | `gimp_channel_tool` | create, delete, list, set_color, set_opacity, show_masked, duplicate, info | MUTATING |
 | `gimp_animation_tool` | list_frames, set_frame_delay, optimize_for_gif, export_gif, frame_count | MUTATING |
 | `gimp_paths_tool` | create, delete, list, stroke, import/export SVG, set_name, get_points | MUTATING |
 | `gimp_parasites_tool` | list/attach/detach image/drawable parasites | MUTATING |
-| `gimp_color_management_tool` | profile_info, assign/convert profile, soft_proofing, simulation, list_profiles | READ_ONLY |
+| `gimp_color_management_tool` | profile_info, assign/convert profile, soft_proofing, simulation, list_profiles | mixed |
 | `gimp_gegl_tool` | list_ops, apply (non-destructive GEGL graph) | MUTATING |
 | `gimp_gmic_tool` | list_categories, apply, apply_named (500+ G'MIC filters) | MUTATING |
 | `gimp_pdb_tool` | Call ANY GIMP PDB procedure by name | MUTATING |
