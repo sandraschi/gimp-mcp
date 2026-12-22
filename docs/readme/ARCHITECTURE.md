@@ -78,7 +78,7 @@ Instead of registering 50+ individual tools (one per GIMP PDB procedure), GIMP M
 | `gimp_transform_tool` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
 | `gimp_color_tool` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, etc. |
 | `gimp_filter_tool` | 8 | blur, sharpen, noise, edge, artistic, enhance, distort, light_shadow |
-| `gimp_layer_tool` | 8 | create, duplicate, merge, flatten, opacity, blend, reorder, info |
+| `gimp_layer_tool` | 12 | create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, add_text, remove_background, info |
 | `gimp_analysis_tool` | 8 | quality, statistics, histogram, compare, detect, report, metadata |
 | `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
 | `gimp_system_tool` | 8 | health, help, diagnostics, cache, config, performance, tools, version |

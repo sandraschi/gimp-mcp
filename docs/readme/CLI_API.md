@@ -62,7 +62,7 @@ All 17 portmanteau tools and their operations:
 | `gimp_transform_tool` | 7 | resize, crop, rotate, flip, scale, perspective, autocrop |
 | `gimp_color_tool` | 12 | brightness_contrast, levels, curves, HSL, balance, invert, threshold, posterize, desaturate, colorize, auto_levels, auto_color |
 | `gimp_filter_tool` | 8 | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow |
-| `gimp_layer_tool` | 10 | create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, info |
+| `gimp_layer_tool` | 12 | create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, add_text, remove_background, info |
 | `gimp_analysis_tool` | 8 | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata |
 | `gimp_batch_tool` | 6 | resize, convert, process, watermark, rename, optimize |
 | `gimp_system_tool` | 8 | status, help, diagnostics, cache, config, performance, tools, version |

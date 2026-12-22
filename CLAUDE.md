@@ -19,7 +19,7 @@ just lint                                # Ruff + Biome
 | `gimp_transform_tool` | resize, crop, rotate, flip, scale, perspective, autocrop | MUTATING |
 | `gimp_color_tool` | brightness_contrast, levels, curves, color_balance, HSL, colorize, threshold, posterize, desaturate, invert, auto_levels, auto_color | MUTATING |
 | `gimp_filter_tool` | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow | MUTATING |
-| `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties, info | MUTATING |
+| `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties, rename, visibility, add_text, remove_background, info | MUTATING |
 | `gimp_analysis_tool` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
 | `gimp_batch_tool` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
 | `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | mixed |

@@ -11,7 +11,7 @@ Agent Lab tools take an `operation` param and return
 | `gimp_transform_tool` | resize, crop, rotate, flip, scale, perspective, autocrop | MUTATING |
 | `gimp_color_tool` | brightness_contrast, levels, curves, HSL, balance, auto, invert, threshold, posterize, desaturate, colorize | MUTATING |
 | `gimp_filter_tool` | blur, sharpen, noise, edge_detect, artistic, enhance, distort, light_shadow | MUTATING |
-| `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties (opacity, blend mode), rename, visibility, info | MUTATING |
+| `gimp_layer_tool` | create, duplicate, delete, merge, flatten, reorder, properties (opacity, blend mode), rename, visibility, add_text, remove_background, info | MUTATING |
 | `gimp_analysis_tool` | quality, statistics, histogram, compare, detect_issues, report, color_profile, metadata | READ_ONLY |
 | `gimp_batch_tool` | resize, convert, process, watermark, rename, optimize, pbr_pack | MUTATING |
 | `gimp_system_tool` | status, help, diagnostics, cache, config, performance, tools, version | mixed |
@@ -24,7 +24,7 @@ Agent Lab tools take an `operation` param and return
 | `gimp_gegl_tool` | list_ops, apply (stays an editable filter in XCF files and open images, unless `merge` is set) | MUTATING |
 | `gimp_color_management_tool` | profile_info, get_effective_profile, assign_profile, convert_profile, simulation_profile, list_profiles; `soft_proofing` returns `not_implemented` | MUTATING |
 | `gimp_pdb_tool` | **universal proxy**: any GIMP PDB procedure by name + args | MUTATING |
-| `gimp_snapshot_tool` | `get_state_snapshot`: live base64 PNG (region crop, max_size) | READ_ONLY |
+| `gimp_snapshot_tool` | `get_state_snapshot`: base64 PNG of the open image or of a file (region crop, max_size) | READ_ONLY |
 
 ### Agent Lab tools
 
@@ -134,11 +134,30 @@ the operation, so their MCP annotation is not read-only.
 
 ## Demos
 
-`demos/` holds the pipelines behind the webapp Demos page. `art_pipeline`,
-`portrait_retouch` and `product_photo` run on a sample image without GIMP.
-`agentic_edit_demo` and `snapshot_zoom_demo` are command-line scripts.
-`meme_generator` and `iterative_bg_remove` are not implemented: gimp-mcp has no
-text drawing or select-by-color tool yet.
+The Demo Studio page of the webapp plays demos step by step: each step shows its
+tool call, its answer and the picture before and after. The built-in demos are in
+`src/gimp_mcp/demos/builtin.json`, their images and licences in
+`src/gimp_mcp/demos/samples/`. Most steps need GIMP, open or headless.
+
+Demos made on the page are saved as JSON files in `~/.gimp-mcp/demos`;
+`GIMP_MCP_DEMOS_DIR` changes the folder. A demo has a `name`, a `description`, a
+`sample` or an `input_path`, and `steps` with `label`, `tool` and `params`. In the
+parameters, `{input}` is the image of the demo, `{previous}` the file written by the
+step before, and `{out}` the output folder of the run.
+
+"Send to depot" uploads the latest image of a run to depot-mcp at
+`http://127.0.0.1:10727`; `DEPOT_MCP_URL` changes the address.
+
+| Route | Purpose |
+|-------|---------|
+| `GET /api/demos` | All demos with their steps, and the sample images |
+| `POST /api/demos`, `PUT /api/demos/{id}`, `DELETE /api/demos/{id}` | Create, change, delete a saved demo |
+| `POST /api/demos/{id}/duplicate` | Copy any demo into the saved ones |
+| `POST /api/demos/runs` | Start a run: `{"demo_id": "...", "input_path": "optional image"}` |
+| `POST /api/demos/runs/{run_id}/step` | Run the next step: `{"index": 0}`. A failed step can be run again |
+| `GET /api/demos/runs/{run_id}/result` | Download the latest image |
+| `POST /api/demos/runs/{run_id}/depot` | Send the latest image to depot-mcp |
+| `POST /api/demos/run` | Run a whole demo in one request |
 
 ## REST (webapp-consumed)
 

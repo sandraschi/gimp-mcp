@@ -34,9 +34,17 @@
 - Default `process_timeout` raised from 30 to 120 seconds: a first headless GIMP start scans all plug-ins, about 40 seconds, and was killed before it could save the result
 - `gimp_system_tool` version output and both health endpoints report the real package and FastMCP versions
 - `gimp_system_tool` `operation=tools` lists all 17 portmanteau tools (was 8)
+- The webapp backend finds the installed GIMP, so tools that run inside GIMP work without an open GIMP window
+- Headless GIMP runs without opening a console window on Windows
+- `gimp_analysis_tool` `compare` returns `identical` and `similar` as booleans; they were the text "True" or "False", and the structured answer was missing
 - Ruff and Biome errors; bare `pytest` now collects only `tests/`
 
 ### Added
+- Demo Studio plays demos one step at a time (next, run all, restart, retry). Each step shows its tool call, its answer and a before and after picture; a failed step is shown as failed
+- Saved demos: create, edit, duplicate and delete your own on the Demo Studio page. They are stored in `~/.gimp-mcp/demos`. "Send to depot" uploads a result to depot-mcp
+- Eight built-in demos that run in GIMP, on three CC0 or public domain photos and a rendered vase
+- `gimp_layer_tool`: `add_text` (font, color, outline, position) and `remove_background` (plain backgrounds, reports how much became transparent)
+- `gimp_snapshot_tool`: `input_path` looks at a file, also XCF, without the live bridge
 - The bridge starts together with the GIMP window. `GIMP_MCP_BRIDGE_AUTOSTART=0` in the environment of GIMP turns this off
 - `gimp_bridge_tool` `install`: puts the bridge plug-in into the profile of the installed GIMP, also from the MCPB bundle. `start.ps1`, `just bridge-install` and a dashboard button use the same routine. `status` reports what is missing in `next_step`
 - Webapp: new dashboard hero with the state of the server, GIMP and the bridge, and the next setup step
@@ -51,9 +59,10 @@
 - The webapp backend registers the portmanteau tools; the stdio server registers the prompts, resources and capabilities card
 
 ### Changed
+- The demos moved from `demos/*.py` into the package (`src/gimp_mcp/demos`), so that installed copies have them. `meme_generator` and `iterative_bg_remove` work now, `agentic_edit_demo` and `snapshot_zoom_demo` are demos on the page instead of scripts
 - `gimp_animation_tool`: `set_frame_delay` on a GIF needs `output_path`, and existing output files are only replaced with the new `overwrite` parameter. The GIF exports need GIMP
 - What GIMP 3.2 cannot do returns `not_implemented`: undo, redo and undo count, soft proofing, G'MIC filters, creating an empty path, PDB arguments that are arrays of numbers
-- Demos rewritten to use existing operations on image files; `gmic_art_pipeline` is now `art_pipeline`; `meme_generator` and `iterative_bg_remove` report `not_implemented`
+- `gmic_art_pipeline` is now `art_pipeline` and uses GEGL filters
 
 ### Removed
 - Four dead scripts in `webapp/backend/tests` (`test_fastmcp.py`, `test_tools.py`, `test_tool_decorator.py`, `test_new_tools.py`) that import removed modules or contain no tests
